@@ -25,6 +25,7 @@ import org.saidone.mindmaps.dto.MindMapDto;
 import org.saidone.mindmaps.dto.NodeDto;
 import org.saidone.mindmaps.dto.MapGenerationRequestDto;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -39,6 +40,7 @@ public class MapGenerationApplicationService {
 
     private final org.saidone.mindmaps.security.CurrentUserService currentUser;
     private final MapGenerationService mapGenerationService;
+    private final OpenAiPhotoMapGenerationService photoGeneration;
 
     @Value("${app.ai.generation.max-attachment-chars:60000}")
     private int maxAttachmentChars;
@@ -48,6 +50,12 @@ public class MapGenerationApplicationService {
 
     public MindMapDto generateMindMap(MapGenerationRequestDto request) {
         return generateMindMap(request, GenerationProgress.NONE);
+    }
+
+    public MindMapDto generateFromPhoto(byte[] photo, MediaType photoType, GenerationProgress progress) {
+        currentUser.requireAi();
+        progress.update("Sto leggendo la mappa nella foto…", 0, 0);
+        return photoGeneration.generateMindMap(photo, photoType);
     }
 
     public MindMapDto generateMindMap(MapGenerationRequestDto request, GenerationProgress progress) {

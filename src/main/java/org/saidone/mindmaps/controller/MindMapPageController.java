@@ -27,6 +27,7 @@ import org.saidone.mindmaps.service.MindMapService;
 import org.saidone.mindmaps.service.MapGameService;
 import org.saidone.mindmaps.service.ai.MapGenerationTaskService;
 import org.saidone.mindmaps.service.ai.MapGenerationApplicationService;
+import org.saidone.mindmaps.service.ai.OpenAiPhotoMapGenerationService;
 import org.springframework.stereotype.Controller;
 
 import java.security.Principal;
@@ -48,6 +49,13 @@ public class MindMapPageController {
     private final MapGameService mapGameService;
     private final MapGenerationApplicationService mapGenerationApplicationService;
     private final MapGenerationTaskService mapGenerationTasks;
+    private final OpenAiPhotoMapGenerationService photoGeneration;
+
+    @ModelAttribute
+    public void photoUploadSettings(Model model) {
+        model.addAttribute("maxPhotoBytes", photoGeneration.maxPhotoBytes());
+        model.addAttribute("photoTypes", photoGeneration.acceptedPhotoTypes());
+    }
 
     @org.springframework.web.bind.annotation.ModelAttribute("aiEnabled")
     public boolean aiEnabled() {

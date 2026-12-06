@@ -1735,7 +1735,7 @@ function renderImageCandidates(node) {
 }
 
 function applyFormToNode(node) {
-    node.text = normalizeNodeText(textInput.value);
+    node.text = normalizeNodeText(textInput.value) || "Nodo";
     node.description = normalizeNodeText(descriptionInput.value || "").slice(0, 280);
     hintInputs.forEach((input, index) => { node[hintFields[index]] = sanitizePlainText(input.value || "").trim().slice(0, 280); });
     node.emoji = normalizeNodeEmoji(nodeEmojiInput?.value || "");

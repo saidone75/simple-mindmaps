@@ -198,6 +198,16 @@ public class MindMapService {
 
     @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public MindMap createFromGeneratedMap(MindMapDto generatedMap, boolean searchWikimediaImages, GenerationProgress progress) {
+        return createFromGeneratedMap(generatedMap, searchWikimediaImages, false, progress);
+    }
+
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
+    public MindMap createFromTranscribedMap(MindMapDto transcription, GenerationProgress progress) {
+        return createFromGeneratedMap(transcription, false, true, progress);
+    }
+
+    private MindMap createFromGeneratedMap(MindMapDto generatedMap, boolean searchWikimediaImages,
+                                           boolean transcription, GenerationProgress progress) {
         val totalNodes = generatedMap.getNodes().size();
         val preparedImages = new ArrayList<GeneratedNodeImages>(totalNodes);
         val usedImageUrls = new HashSet<String>();
@@ -215,12 +225,12 @@ public class MindMapService {
             }
         }
         progress.update("Sto salvando la mappa…", totalNodes, totalNodes);
-        return new TransactionTemplate(transactions).execute(status -> saveGeneratedMap(generatedMap, preparedImages));
+        return new TransactionTemplate(transactions).execute(status -> saveGeneratedMap(generatedMap, preparedImages, transcription));
     }
 
     private record GeneratedNodeImages(String uri, List<String> candidates) {}
 
-    private MindMap saveGeneratedMap(MindMapDto generatedMap, List<GeneratedNodeImages> preparedImages) {
+    private MindMap saveGeneratedMap(MindMapDto generatedMap, List<GeneratedNodeImages> preparedImages, boolean transcription) {
         val title = generatedMap.getTitle() == null || generatedMap.getTitle().isBlank()
                 ? "Mappa generata con AI"
                 : generatedMap.getTitle().trim();
@@ -248,7 +258,7 @@ public class MindMapService {
                     saved.getId(),
                     parentId,
                     nodeDto.getText().trim(),
-                    normalizeNodeDescription(nodeDto.getDescription()),
+                    transcription ? nodeDto.getDescription() : normalizeNodeDescription(nodeDto.getDescription()),
                     nodeDto.getX() != null ? nodeDto.getX() : 620,
                     nodeDto.getY() != null ? nodeDto.getY() : 260,
                     nodeDto.getColor() != null ? nodeDto.getColor() : DEFAULT_NODE_COLOR
@@ -356,7 +366,7 @@ public class MindMapService {
                     "Questa immagine è già usata da un altro nodo. Scegli un’altra alternativa.");
         }
         updateIfPresent(request.getText(), value -> node.setText(normalizeNodeText(value)));
-        updateIfPresent(request.getDescription(), value -> node.setDescription(normalizeNodeDescription(value)));
+        updateIfPresent(request.getDescription(), value -> node.setDescription(value.isBlank() ? "" : normalizeNodeDescription(value)));
         updateIfPresent(request.getHint(), value -> node.setHint(normalizeNodeHint(value)));
         updateIfPresent(request.getHint2(), value -> node.setHint2(normalizeNodeHint(value)));
         updateIfPresent(request.getHint3(), value -> node.setHint3(normalizeNodeHint(value)));
@@ -610,7 +620,7 @@ public class MindMapService {
         node.setMapId(mapId);
         node.setParentId(parentId);
         node.setText(text);
-        node.setDescription(normalizeNodeDescription(description));
+        node.setDescription(description);
         node.setEmoji(null);
         node.setBranchText(null);
         node.setX(x);

@@ -24,9 +24,12 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
+import org.saidone.mindmaps.dto.MindMapDto;
+import org.saidone.mindmaps.model.MindMap;
 import org.saidone.mindmaps.dto.MapGenerationRequestDto;
 import org.saidone.mindmaps.service.MindMapService;
 import org.springframework.core.task.TaskRejectedException;
+import org.springframework.http.MediaType;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.stereotype.Service;
@@ -35,6 +38,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import static org.springframework.http.HttpStatus.*;
 
@@ -60,11 +65,22 @@ public class MapGenerationTaskService {
         if (request.getTopic() == null || request.getTopic().isBlank()) {
             throw new ResponseStatusException(BAD_REQUEST, "Inserisci un argomento per la mappa.");
         }
+        return start(owner, progress -> generation.generateMindMap(request, progress),
+                (map, progress) -> maps.createFromGeneratedMap(map, Boolean.TRUE.equals(request.getIncludeWikimediaImages()), progress));
+    }
+
+    public Progress startPhoto(byte[] photo, MediaType photoType, String owner) {
+        currentUser.requireAi();
+        return start(owner, progress -> generation.generateFromPhoto(photo, photoType, progress), maps::createFromTranscribedMap);
+    }
+
+    private Progress start(String owner, Function<GenerationProgress, MindMapDto> generateMap,
+                           BiFunction<MindMapDto, GenerationProgress, MindMap> saveMap) {
         val task = new Task(owner);
         tasks.put(task.id, task);
         try {
             // Keep the authenticated owner available to the existing map services.
-            executor.execute(new DelegatingSecurityContextRunnable(() -> generate(task, request)));
+            executor.execute(new DelegatingSecurityContextRunnable(() -> generate(task, generateMap, saveMap)));
         } catch (TaskRejectedException ex) {
             tasks.invalidate(task.id);
             throw new ResponseStatusException(TOO_MANY_REQUESTS, "Ci sono già molte mappe in preparazione. Riprova tra poco.");
@@ -80,11 +96,12 @@ public class MapGenerationTaskService {
         return task.progress.get();
     }
 
-    private void generate(Task task, MapGenerationRequestDto request) {
+    private void generate(Task task, Function<GenerationProgress, MindMapDto> generateMap,
+                          BiFunction<MindMapDto, GenerationProgress, MindMap> saveMap) {
         log.info("Avvio creazione mappa in background | task={}", task.id);
         try {
-            val generated = generation.generateMindMap(request, task::update);
-            val map = maps.createFromGeneratedMap(generated, Boolean.TRUE.equals(request.getIncludeWikimediaImages()), task::update);
+            val generated = generateMap.apply(task::update);
+            val map = saveMap.apply(generated, task::update);
             val total = generated.getNodes().size();
             task.progress.set(new Progress(task.id, Status.COMPLETED, "La mappa è pronta! Sto aprendo l’editor…", total, total, map.getId()));
             log.info("Mappa creata | task={} | mapId={}", task.id, map.getId());

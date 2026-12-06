@@ -18,14 +18,21 @@
 
 package org.saidone.mindmaps.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.val;
 import org.saidone.mindmaps.dto.MapGenerationRequestDto;
+import org.saidone.mindmaps.security.CurrentUserService;
 import org.saidone.mindmaps.service.ai.MapGenerationTaskService;
+import org.saidone.mindmaps.service.ai.OpenAiPhotoMapGenerationService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.security.Principal;
 import java.util.UUID;
 
@@ -34,11 +41,37 @@ import java.util.UUID;
 @RequestMapping("/api/map-generations")
 public class MapGenerationController {
     private final MapGenerationTaskService tasks;
+    private final OpenAiPhotoMapGenerationService photos;
+    private final CurrentUserService currentUser;
 
     @PostMapping
     public ResponseEntity<MapGenerationTaskService.Progress> start(@RequestBody MapGenerationRequestDto request, Principal principal) {
         return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
                 .body(tasks.start(request, principal.getName()));
+    }
+
+    @PostMapping(value = "/photo", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public ResponseEntity<MapGenerationTaskService.Progress> startPhoto(HttpServletRequest request, Principal principal) throws IOException {
+        currentUser.requireAi();
+        val maxBytes = photos.maxPhotoBytes();
+        if (request.getContentLengthLong() > maxBytes) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
+        }
+        val input = request.getInputStream();
+        val photo = input.readNBytes(maxBytes);
+        if (photo.length == maxBytes && input.read() != -1) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
+        }
+        if (photo.length == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La foto è vuota.");
+        }
+        try {
+            val photoType = photos.detectPhotoType(photo);
+            return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
+                    .body(tasks.startPhoto(photo, photoType, principal.getName()));
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ex.getMessage(), ex);
+        }
     }
 
     @GetMapping("/{id}")
