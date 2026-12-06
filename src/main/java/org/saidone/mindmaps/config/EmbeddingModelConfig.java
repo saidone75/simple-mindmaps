@@ -37,7 +37,7 @@ import java.time.Duration;
 @Slf4j
 public class EmbeddingModelConfig {
 
-    @Value("${ai.embedding.model-url:djl://ai.djl.huggingface.pytorch/sentence-transformers/all-MiniLM-L6-v2}")
+    @Value("${app.ai.embedding.model-url:djl://ai.djl.huggingface.pytorch/sentence-transformers/all-MiniLM-L6-v2}")
     private String embeddingModelUrl;
 
     @Bean(destroyMethod = "close")

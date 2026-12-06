@@ -70,8 +70,8 @@ function getNodeDisplayLines(node, maxLineLength) {
         nodeTextLines.set(node, cached);
     }
     if (cached.lines.has(maxLineLength)) return cached.lines.get(maxLineLength);
-    const title = normalizeNodeText(node.text || "Nodo");
-    const description = normalizeNodeText(node.description || "");
+    const title = normalizeNodeText(node.text) || "Nodo";
+    const description = normalizeNodeText(node.description);
     const titleLines = wrapTextByWords(title, maxLineLength).map(line => ({ text: line, isDescription: false }));
     const descriptionLines = description
         ? wrapTextByWords(description, Math.max(12, maxLineLength + 6))
@@ -83,11 +83,10 @@ function getNodeDisplayLines(node, maxLineLength) {
 }
 
 function normalizeNodeText(value) {
-    const normalized = sanitizePlainText((value || "")
+    return sanitizePlainText((value || "")
         .replaceAll("\r\n", "\n")
         .replaceAll("\u00a0", " ")
         .trim());
-    return normalized.length ? normalized : "Nodo";
 }
 
 function sanitizePlainText(value) {

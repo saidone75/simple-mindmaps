@@ -31,10 +31,15 @@
         const form = document.getElementById('ai-generate-form');
         if (!form) return;
         const apiUrl = form.dataset.generationApi;
-        const errorBox = document.getElementById('ai-generation-error');
+        const textError = document.getElementById('ai-generation-error');
+        const photoButton = document.getElementById('photo-map-btn');
+        const photoInput = document.getElementById('photo-map-file');
+        const photoError = document.getElementById('photo-map-error');
         const submitButtons = [...form.querySelectorAll('button[type="submit"]')];
+        if (photoButton) submitButtons.push(photoButton);
         let running = false, pollTimer, activeRequest;
         let progress, connectionSlow = false;
+        let errorBox = textError;
 
         function updateSpinner() {
             const nodes = progress?.totalNodes > 0
@@ -58,10 +63,10 @@
             errorBox.hidden = false;
         }
 
-        async function request(url, options = {}) {
+        async function request(url, options = {}, timeoutMs = 10000, messages = {}) {
             const controller = new AbortController();
             activeRequest = controller;
-            const timeout = setTimeout(() => controller.abort(), 10000);
+            const timeout = setTimeout(() => controller.abort(), timeoutMs);
             try {
                 return await globalThis.MindMapHttp.request(url, {
                     ...options, signal: controller.signal, cache: 'no-store',
@@ -70,6 +75,7 @@
                     sessionStatuses: [401],
                     sessionMessage: 'La sessione è scaduta. Accedi di nuovo per continuare.',
                     serverMessages: true,
+                    messages,
                     httpErrorMessage: 'Non riesco ad avviare la creazione della mappa. Riprova tra poco.'
                 });
             } finally {
@@ -114,32 +120,57 @@
             }
         }
 
-        form.addEventListener('submit', async event => {
-            if (!apiUrl || typeof globalThis.updateLoading !== 'function') return;
-            event.preventDefault();
+        async function start(url, options, feedback, activity, timeoutMs, messages) {
             if (running) return;
             running = true;
             progress = null;
             connectionSlow = false;
+            errorBox = feedback;
             errorBox.hidden = true;
             submitButtons.forEach(button => { button.disabled = true; });
-            globalThis.showLoading('Sto avviando la creazione della mappa…');
-            updateSpinner();
-            const data = new FormData(form);
+            globalThis.showLoading(activity);
             try {
-                const next = await request(apiUrl, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        topic: data.get('topic'), maxDepth: Number(data.get('maxDepth')),
-                        includeBranchText: data.get('includeBranchText') === 'true',
-                        includeWikimediaImages: data.get('searchWikimediaImages') === 'true'
-                    })
-                });
+                const next = await request(url, { method: 'POST', ...options }, timeoutMs, messages);
                 if (running) showProgress(next);
             } catch (error) {
                 if (running) fail(error.status ? error.message
                     : 'Non riesco a confermare l’avvio della creazione. Controlla Le mie mappe prima di riprovare.');
             }
+        }
+
+        form.addEventListener('submit', event => {
+            if (!apiUrl || typeof globalThis.updateLoading !== 'function') return;
+            event.preventDefault();
+            const data = new FormData(form);
+            void start(apiUrl, {
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    topic: data.get('topic'), maxDepth: Number(data.get('maxDepth')),
+                    includeBranchText: data.get('includeBranchText') === 'true',
+                    includeWikimediaImages: data.get('searchWikimediaImages') === 'true'
+                })
+            }, textError, 'Sto avviando la creazione della mappa…');
+        });
+
+        photoButton?.addEventListener('click', () => photoInput.click());
+        photoInput?.addEventListener('change', () => {
+            const photo = photoInput.files[0];
+            if (!photo || running) return;
+            photoInput.value = '';
+            const maxBytes = Number(photoInput.dataset.maxBytes);
+            const maxMiB = new Intl.NumberFormat('it-IT').format(maxBytes / (1024 * 1024));
+            const tooLarge = `La foto supera il limite di ${maxMiB} MiB.`;
+            if (photo.size === 0 || photo.size > maxBytes) {
+                photoError.textContent = photo.size === 0 ? 'La foto è vuota.' : tooLarge;
+                photoError.hidden = false;
+                return;
+            }
+            void start(photoInput.dataset.uploadUrl, {
+                headers: { 'Content-Type': 'application/octet-stream' }, body: photo
+            }, photoError, 'Sto caricando la foto…', 120000, {
+                413: tooLarge,
+                415: 'Scegli una foto in formato JPEG, PNG o WebP.'
+            });
         });
         window.addEventListener('pagehide', () => stop(false));
     };

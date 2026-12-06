@@ -51,6 +51,7 @@ class OpenAiMindMapClient {
     private String model;
 
     private Map<String, Object> responseFormat;
+    private Map<String, Object> photoResponseFormat;
 
     private static final String MIND_MAP_JSON_SCHEMA = """
             {
@@ -96,31 +97,63 @@ class OpenAiMindMapClient {
             }
             """;
 
+    private static final String PHOTO_MAP_JSON_SCHEMA = """
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "nodes"],
+              "properties": {
+                "title": { "type": "string" },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["text", "description", "emoji", "branchText", "parentId"],
+                    "properties": {
+                      "text": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "description": { "type": "string", "maxLength": 255 },
+                      "emoji": { "type": "string" },
+                      "branchText": { "type": "string", "maxLength": 120 },
+                      "parentId": { "type": ["integer", "null"] }
+                    }
+                  }
+                }
+              }
+            }
+            """;
+
     @PostConstruct
     void initSchema() {
         try {
-            val schema = objectMapper.readValue(MIND_MAP_JSON_SCHEMA, new TypeReference<Map<String, Object>>() {});
-            responseFormat = Map.of(
-                    "type", "json_schema",
-                    "json_schema", Map.of(
-                            "name", "mindmap_dto_request",
-                            "strict", true,
-                            "schema", schema
-                    )
-            );
+            responseFormat = responseFormat("mindmap_dto_request", MIND_MAP_JSON_SCHEMA);
+            photoResponseFormat = responseFormat("mindmap_photo_transcription", PHOTO_MAP_JSON_SCHEMA);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Schema JSON di OpenAI non valido.", e);
         }
     }
 
+    private Map<String, Object> responseFormat(String name, String jsonSchema) throws JsonProcessingException {
+        val schema = objectMapper.readValue(jsonSchema, new TypeReference<Map<String, Object>>() {});
+        return Map.of("type", "json_schema", "json_schema", Map.of("name", name, "strict", true, "schema", schema));
+    }
+
     MindMapDto generateMindMap(String systemPrompt, Object userContent) {
+        return requestMindMap(systemPrompt, userContent, responseFormat);
+    }
+
+    MindMapDto transcribeMindMap(String systemPrompt, Object userContent) {
+        return requestMindMap(systemPrompt, userContent, photoResponseFormat);
+    }
+
+    private MindMapDto requestMindMap(String systemPrompt, Object userContent, Map<String, Object> format) {
         if (!StringUtils.hasText(apiKey)) {
             throw new IllegalStateException("Chiave API di OpenAI non configurata. Imposta app.openai.api-key.");
         }
 
         val payload = Map.of(
                 "model", model,
-                "response_format", responseFormat,
+                "response_format", format,
                 "messages", List.of(
                         Map.of("role", "system", "content", systemPrompt),
                         Map.of("role", "user", "content", userContent)

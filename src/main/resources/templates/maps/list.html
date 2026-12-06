@@ -129,13 +129,23 @@
             <h2>Modelli pronti</h2>
             <input id="import-map-file" type="file" accept=".zip,.json,application/zip,application/json" hidden aria-label="File della mappa da importare">
             <p id="import-map-error" class="field-error" role="alert" hidden></p>
+            <th:block th:if="${aiEnabled}">
+                <input id="photo-map-file" type="file" hidden aria-label="Foto della mappa"
+                       th:accept="${photoTypes}" th:attr="data-max-bytes=${maxPhotoBytes},data-upload-url=@{/api/map-generations/photo}">
+                <p id="photo-map-error" class="field-error" role="alert" hidden></p>
+            </th:block>
         </div>
-        <div class="template-grid">
-            <button type="button" id="import-map-btn" class="template-btn import-map-btn">Importa mappa</button>
-            <form th:action="@{/maps/template/italiano}" method="post"><button class="template-btn" type="submit">Italiano</button></form>
-            <form th:action="@{/maps/template/scienze}" method="post"><button class="template-btn" type="submit">Scienze</button></form>
-            <form th:action="@{/maps/template/storia}" method="post"><button class="template-btn" type="submit">Storia</button></form>
-            <form th:action="@{/maps/template/geografia}" method="post"><button class="template-btn" type="submit">Geografia</button></form>
+        <div class="home-form">
+            <div class="template-grid">
+                <button type="button" id="import-map-btn" class="template-btn import-map-btn">Importa mappa</button>
+                <button th:if="${aiEnabled}" type="button" id="photo-map-btn" class="template-btn import-map-btn">Crea mappa da foto</button>
+            </div>
+            <div class="template-grid">
+                <form th:action="@{/maps/template/italiano}" method="post"><button class="template-btn" type="submit">Italiano</button></form>
+                <form th:action="@{/maps/template/scienze}" method="post"><button class="template-btn" type="submit">Scienze</button></form>
+                <form th:action="@{/maps/template/storia}" method="post"><button class="template-btn" type="submit">Storia</button></form>
+                <form th:action="@{/maps/template/geografia}" method="post"><button class="template-btn" type="submit">Geografia</button></form>
+            </div>
         </div>
     </section>
 </div>

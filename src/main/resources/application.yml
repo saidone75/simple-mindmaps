@@ -30,15 +30,16 @@ app:
   openai:
     api-key: ${OPENAI_API_KEY:}
     model: ${OPENAI_MODEL:gpt-6-luna}
+  ai:
+    embedding:
+      model-url: ${ai.embedding.model-url:${AI_EMBEDDING_MODEL_URL:djl://ai.djl.huggingface.pytorch/sentence-transformers/all-MiniLM-L6-v2}}
+    generation:
+      max-attachment-chars: ${AI_GENERATION_MAX_ATTACHMENT_CHARS:60000}
+      max-attempts: ${AI_GENERATION_MAX_ATTEMPTS:2}
+      max-photo-size: ${AI_GENERATION_MAX_PHOTO_SIZE:20MB}
   security:
     initial-user:
       username: ${INITIAL_USER_LOGIN:}
       password: ${INITIAL_USER_PASSWORD:}
-ai:
-  embedding:
-    model-url: ${AI_EMBEDDING_MODEL_URL:djl://ai.djl.huggingface.pytorch/sentence-transformers/all-MiniLM-L6-v2}
-  generation:
-    max-attachment-chars: ${AI_GENERATION_MAX_ATTACHMENT_CHARS:60000}
-    max-attempts: ${AI_GENERATION_MAX_ATTEMPTS:2}
 wikimedia:
   user-agent: ${WIKIMEDIA_USER_AGENT:AliceSimpleMindMap/1.0 (+https://github.com/saidone/simple-mindmap; mailto:bot-traffic@wikimedia.org)}
