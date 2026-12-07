@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.controller;
 
+import org.saidone.mindmaps.i18n.Messages;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -63,7 +64,7 @@ public class MapGenerationController {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
         }
         if (photo.length == 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La foto è vuota.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.text("backend.la.foto.e.vuota"));
         }
         try {
             val photoType = photos.detectPhotoType(photo);

@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.security;
 
+import org.saidone.mindmaps.i18n.Messages;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,7 +46,7 @@ public class AccountSessionFilter extends OncePerRequestFilter {
             val version = session == null ? null : session.getAttribute(VERSION);
             if (user == null || !user.isEnabled() || version != null && !version.equals(user.getSessionVersion())) {
                 new SecurityContextLogoutHandler().logout(request, response, authentication);
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Sessione scaduta. Accedi di nuovo.");
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, Messages.text("backend.session.expired"));
                 return;
             }
             if (session != null && version == null) session.setAttribute(VERSION, user.getSessionVersion());

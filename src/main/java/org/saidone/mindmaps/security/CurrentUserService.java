@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.security;
 
+import org.saidone.mindmaps.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.saidone.mindmaps.model.AppUser;
@@ -37,18 +38,18 @@ public class CurrentUserService {
     public AppUser getCurrentUser() {
         val authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(UNAUTHORIZED, "Utente non autenticato");
+            throw new ResponseStatusException(UNAUTHORIZED, Messages.text("backend.utente.non.autenticato"));
         }
         return appUserRepository.findByUsernameIgnoreCase(authentication.getName()).filter(AppUser::isEnabled)
-                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Utente non trovato"));
+                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, Messages.text("backend.utente.non.trovato")));
     }
     public AppUser requireManager() {
         val user = getCurrentUser();
-        if (!user.isManager()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Operazione riservata agli amministratori.");
+        if (!user.isManager()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, Messages.text("backend.operazione.riservata.agli.amministratori"));
         return user;
     }
 
     public void requireAi() {
-        if (!getCurrentUser().isAiEnabled()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Generazione AI non abilitata per questo account.");
+        if (!getCurrentUser().isAiEnabled()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, Messages.text("backend.generazione.ai.non.abilitata.per.questo.account"));
     }
 }

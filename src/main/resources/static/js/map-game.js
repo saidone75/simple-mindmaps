@@ -34,7 +34,7 @@
     const completion = document.getElementById('game-completion');
     const levelCelebration = document.getElementById('game-level-celebration');
     const soundButton = document.getElementById('game-sound');
-    const sounds = globalThis.createGameSounds({ button: soundButton });
+    const sounds = globalThis.createGameSounds({ button: soundButton, soundOnLabel: globalThis.MindMapI18n.t('js.sound.on'), soundOffLabel: globalThis.MindMapI18n.t('js.sound.off') });
     const endpoint = location.pathname.replace(/\/$/, '');
     let board, selected, busy = false, lastResult, finished = false;
     const matched = new Map();
@@ -59,23 +59,23 @@
         const response = await fetch(`${endpoint}/${path}`, {
             method: 'POST', headers, body: JSON.stringify(body || {})
         });
-        if (!response.ok) throw new Error(response.status === 404 ? 'Questo gioco non è più disponibile. Chiedi un nuovo link e torna a giocare!' : 'Facciamo una piccola pausa: riprova tra poco, puoi farcela!');
+        if (!response.ok) throw new Error(response.status === 404 ? globalThis.MindMapI18n.t('js.questo.gioco.non.e.piu.disponibile.chiedi.un.nuovo.link.e.torna.a') : globalThis.MindMapI18n.t('js.facciamo.una.piccola.pausa.riprova.tra.poco.puoi.farcela'));
         return response.json();
     }
     function showStats() {
-        stats.textContent = `${lastResult?.matched || 0}/${board.images.length} immagini al loro posto. Un passo alla volta!`;
-        if (finished) stats.textContent = 'Tutte le immagini a casa! Hai completato la tua avventura ★';
+        stats.textContent = globalThis.MindMapI18n.t('js.0.1.immagini.al.loro.posto.un.passo.alla.volta', lastResult?.matched || 0, board.images.length);
+        if (finished) stats.textContent = globalThis.MindMapI18n.t('js.tutte.le.immagini.a.casa.hai.completato.la.tua.avventura');
         const level = lastResult?.level || 1;
-        const prize = lastResult?.prize || board.map.prizes?.[level - 1] || 'Esploratore delle meraviglie';
+        const prize = lastResult?.prize || board.map.prizes?.[level - 1] || globalThis.MindMapI18n.t('js.esploratore.delle.meraviglie');
         levelCard.hidden = false;
-        levelLabel.textContent = `Livello ${level} di 5 ★`;
+        levelLabel.textContent = globalThis.MindMapI18n.t('js.livello.0.di.5', level);
         levelPrize.textContent = prize;
         progress.max = board.images.length;
         progress.value = lastResult?.matched || 0;
     }
     function showLevelCelebration(result, previousLevel) {
         if (!result.correct || result.complete || result.level <= previousLevel || levelCelebration.open) return;
-        document.getElementById('game-level-celebration-number').textContent = `Livello ${result.level} di 5`;
+        document.getElementById('game-level-celebration-number').textContent = globalThis.MindMapI18n.t('js.livello.0.di.52', result.level);
         document.getElementById('game-level-celebration-prize').textContent = result.prize;
         levelCelebration.showModal();
     }
@@ -152,19 +152,19 @@
             const button = document.createElement('button');
             button.type = 'button'; button.className = 'game-image'; button.dataset.id = card.id;
             button.draggable = true; button.setAttribute('aria-pressed', 'false');
-            button.setAttribute('aria-label', `Seleziona immagine ${index + 1}`);
+            button.setAttribute('aria-label', globalThis.MindMapI18n.t('js.seleziona.immagine.0', index + 1));
             const size = getNodeImageSize(card);
             const box = { x: 0, y: 0, ...size };
             const clipId = `tray-image-${card.id}`;
             const preview = make('svg', {viewBox: `0 0 ${size.width} ${size.height}`,
-                role: 'img', 'aria-label': `Immagine ${index + 1}`});
+                role: 'img', 'aria-label': globalThis.MindMapI18n.t('js.immagine.0', index + 1)});
             const defs = make('defs');
             const clip = make('clipPath', {id: clipId});
             clip.appendChild(make('rect', box));
             defs.appendChild(clip);
             const image = make('image', {...box, href: card.uri, 'clip-path': `url(#${clipId})`});
             positionCroppedImage(image, card, box, card.uri);
-            image.addEventListener('error', () => { feedback.textContent = 'Un’immagine si sta facendo aspettare! Chiedi una mano a un adulto: presto potrai tornare a giocare.'; });
+            image.addEventListener('error', () => { feedback.textContent = globalThis.MindMapI18n.t('js.unimmagine.si.sta.facendo.aspettare.chiedi.una.mano.a.un.adulto.p'); });
             preview.append(defs, image);
             button.appendChild(preview);
             button.onclick = () => select(card.id);
@@ -197,7 +197,7 @@
                 const target = targetElements.get(node.id);
                 renderImageSlot(target.imageSlot, node, card.uri);
                 target.group.classList.add('matched');
-                target.group.setAttribute('aria-label', `${node.text}, completata`);
+                target.group.setAttribute('aria-label', globalThis.MindMapI18n.t('js.completed.picture', node.text));
                 target.group.setAttribute('aria-disabled', 'true');
                 if (restoreCardFocus && !result.complete) tray.querySelector('button')?.focus({ preventScroll: true });
                 celebrate(node, result.complete);
@@ -205,14 +205,14 @@
                 if (result.complete) {
                     const message = document.createElement('p');
                     message.className = 'basket-empty';
-                    message.textContent = '★ Zainetto vuoto, mappa piena di scoperte. Ottimo lavoro!';
+                    message.textContent = globalThis.MindMapI18n.t('js.zainetto.vuoto.mappa.piena.di.scoperte.ottimo.lavoro');
                     tray.appendChild(message);
                 }
-                feedback.textContent = result.complete ? `Ce l’hai fatta! Hai completato tutta la mappa: ${result.prize}! Ogni tentativo ti ha aiutato a imparare!` : 'Ottimo lavoro! Un’immagine ha trovato la sua casella. Continua così!';
+                feedback.textContent = result.complete ? globalThis.MindMapI18n.t('js.ce.lhai.fatta.hai.completato.tutta.la.mappa.0.ogni.tentativo.ti.h', result.prize) : globalThis.MindMapI18n.t('js.ottimo.lavoro.unimmagine.ha.trovato.la.sua.casella.continua.cosi');
             } else {
                 sounds.play('error');
                 feedbackWrap.dataset.mood = 'hint';
-                feedback.textContent = `Bel tentativo! Proviamo insieme un’altra casella. Un piccolo indizio: ${result.hint}`;
+                feedback.textContent = globalThis.MindMapI18n.t('js.bel.tentativo.proviamo.insieme.unaltra.casella.un.piccolo.indizio', result.hint);
             }
             finished = result.complete;
             showStats();
@@ -274,7 +274,7 @@
                 group.appendChild(imageSlot);
                 targetElements.set(node.id, {group, imageSlot});
                 group.setAttribute('tabindex', '0'); group.setAttribute('role','button');
-                group.setAttribute('aria-label', `${node.text}${matched.has(node.id) ? ', completata' : ', inserisci immagine'}`);
+                group.setAttribute('aria-label', globalThis.MindMapI18n.t('js.0.1', node.text, matched.has(node.id) ? globalThis.MindMapI18n.t('js.completed') : globalThis.MindMapI18n.t('js.inserisci.immagine')));
                 group.onclick = () => attempt(node);
                 group.onkeydown = async e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); await attempt(node); } };
                 group.ondragover = e => {
@@ -404,7 +404,7 @@
             svg.removeAttribute('hidden');
             feedbackWrap.dataset.mood = '';
             renderTray(); renderMap(); resize(); showStats();
-            feedback.textContent = 'Si parte! Scegli un’immagine e cerca la sua casella. Prenditi tutto il tempo che vuoi!'; start.textContent = 'Giochiamo ancora ↻';
+            feedback.textContent = globalThis.MindMapI18n.t('js.si.parte.scegli.unimmagine.e.cerca.la.sua.casella.prenditi.tutto'); start.textContent = globalThis.MindMapI18n.t('js.giochiamo.ancora');
         } catch (error) { feedbackWrap.dataset.mood = 'hint'; feedback.textContent = error.message; }
         finally { busy = false; start.disabled = false; }
     };

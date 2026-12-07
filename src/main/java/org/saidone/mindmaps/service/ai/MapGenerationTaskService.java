@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.service.ai;
 
+import org.saidone.mindmaps.i18n.Messages;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import jakarta.annotation.PreDestroy;
@@ -63,7 +64,7 @@ public class MapGenerationTaskService {
     public Progress start(MapGenerationRequestDto request, String owner) {
         currentUser.requireAi();
         if (request.getTopic() == null || request.getTopic().isBlank()) {
-            throw new ResponseStatusException(BAD_REQUEST, "Inserisci un argomento per la mappa.");
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.inserisci.un.argomento.per.la.mappa"));
         }
         return start(owner, progress -> generation.generateMindMap(request, progress),
                 (map, progress) -> maps.createFromGeneratedMap(map, Boolean.TRUE.equals(request.getIncludeWikimediaImages()), progress));
@@ -78,12 +79,21 @@ public class MapGenerationTaskService {
                            BiFunction<MindMapDto, GenerationProgress, MindMap> saveMap) {
         val task = new Task(owner);
         tasks.put(task.id, task);
+        val locale = Messages.locale();
         try {
             // Keep the authenticated owner available to the existing map services.
-            executor.execute(new DelegatingSecurityContextRunnable(() -> generate(task, generateMap, saveMap)));
+            executor.execute(new DelegatingSecurityContextRunnable(() -> {
+                val previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
+                try {
+                    org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
+                    generate(task, generateMap, saveMap);
+                } finally {
+                    org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous);
+                }
+            }));
         } catch (TaskRejectedException ex) {
             tasks.invalidate(task.id);
-            throw new ResponseStatusException(TOO_MANY_REQUESTS, "Ci sono già molte mappe in preparazione. Riprova tra poco.");
+            throw new ResponseStatusException(TOO_MANY_REQUESTS, Messages.text("backend.ci.sono.gia.molte.mappe.in.preparazione.riprova.tra.poco"));
         }
         return task.progress.get();
     }
@@ -91,7 +101,7 @@ public class MapGenerationTaskService {
     public Progress get(UUID id, String owner) {
         val task = tasks.getIfPresent(id);
         if (task == null || !task.owner.equalsIgnoreCase(owner)) {
-            throw new ResponseStatusException(NOT_FOUND, "Attività non trovata o scaduta.");
+            throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.attivita.non.trovata.o.scaduta"));
         }
         return task.progress.get();
     }
@@ -103,11 +113,11 @@ public class MapGenerationTaskService {
             val generated = generateMap.apply(task::update);
             val map = saveMap.apply(generated, task::update);
             val total = generated.getNodes().size();
-            task.progress.set(new Progress(task.id, Status.COMPLETED, "La mappa è pronta! Sto aprendo l’editor…", total, total, map.getId()));
+            task.progress.set(new Progress(task.id, Status.COMPLETED, Messages.text("backend.la.mappa.e.pronta.sto.aprendo.leditor"), total, total, map.getId()));
             log.info("Mappa creata | task={} | mapId={}", task.id, map.getId());
         } catch (RuntimeException ex) {
             task.progress.updateAndGet(previous -> new Progress(task.id, Status.FAILED,
-                    "Non sono riuscito a completare la mappa. Riprova tra poco.", previous.completedNodes(), previous.totalNodes(), null));
+                    Messages.text("backend.non.sono.riuscito.a.completare.la.mappa.riprova.tra.poco"), previous.completedNodes(), previous.totalNodes(), null));
             log.error("Creazione mappa non riuscita | task={}", task.id, ex);
         }
     }
@@ -135,7 +145,7 @@ public class MapGenerationTaskService {
 
         private Task(String owner) {
             this.owner = owner;
-            this.progress = new AtomicReference<>(new Progress(id, Status.QUEUED, "La richiesta è in attesa. Inizierò appena possibile…", 0, 0, null));
+            this.progress = new AtomicReference<>(new Progress(id, Status.QUEUED, Messages.text("backend.la.richiesta.e.in.attesa.iniziero.appena.possibile"), 0, 0, null));
         }
 
         private void update(String activity, int completedNodes, int totalNodes) {

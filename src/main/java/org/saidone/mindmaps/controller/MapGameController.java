@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.controller;
 
+import org.saidone.mindmaps.i18n.Messages;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
@@ -50,7 +51,7 @@ public class MapGameController {
             model.addAttribute("teacherPage", games.teacherPageForGame(token));
         } catch (ResponseStatusException ex) {
             response.setStatus(ex.getStatusCode().value());
-            model.addAttribute("title", "Gioco non disponibile");
+            model.addAttribute("title", Messages.text("backend.gioco.non.disponibile"));
             model.addAttribute("unavailable", true);
         }
         return "maps/game";
@@ -60,7 +61,7 @@ public class MapGameController {
     @ResponseBody
     public ResponseEntity<Map<String, String>> gameError(ResponseStatusException ex) {
         return ResponseEntity.status(ex.getStatusCode()).cacheControl(CacheControl.noStore())
-                .body(Map.of("message", ex.getReason() == null ? "Operazione non disponibile" : ex.getReason()));
+                .body(Map.of("message", ex.getReason() == null ? Messages.text("backend.operazione.non.disponibile") : ex.getReason()));
     }
 
     @PostMapping("/start")
@@ -78,7 +79,7 @@ public class MapGameController {
     public ResponseEntity<MapGameService.Result> attempt(@PathVariable String token, @RequestBody Attempt attempt, HttpSession session) {
         games.published(token); // Recheck publication so withdrawn links stop active games too.
         MapGameService.GameRun run = (MapGameService.GameRun) session.getAttribute(RUN);
-        if (run == null || !run.token.equals(token)) throw new ResponseStatusException(CONFLICT, "Avvia una nuova partita.");
+        if (run == null || !run.token.equals(token)) throw new ResponseStatusException(CONFLICT, Messages.text("backend.avvia.una.nuova.partita"));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(run.attempt(attempt.runId(), attempt.imageId(), attempt.nodeId()));
     }

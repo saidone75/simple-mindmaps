@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.service;
 
+import org.saidone.mindmaps.i18n.Messages;
 import com.google.gson.Gson;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -70,19 +71,19 @@ public class MapGameService {
 
     public TeacherPage teacherPage(Long id) {
         val teacher = accounts.findById(id).filter(account -> account.isEnabled())
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Pagina dei giochi non disponibile"));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.pagina.dei.giochi.non.disponibile")));
         return publicTeacherPage(teacher);
     }
 
     public TeacherPage teacherPage(String username) {
         val teacher = accounts.findByUsernameIgnoreCase(username).filter(account -> account.isEnabled())
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Pagina dei giochi non disponibile"));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.pagina.dei.giochi.non.disponibile")));
         return publicTeacherPage(teacher);
     }
 
     public TeacherPage teacherPageForGame(String token) {
         val map = repository.findByPublicToken(token)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Gioco non disponibile"));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.gioco.non.disponibile")));
         return map.getOwner() == null ? null : teacherPage(map.getOwner().getId());
     }
 
@@ -109,7 +110,7 @@ public class MapGameService {
         val map = owned(id);
         val snapshot = maps.findMapWithNodes(id);
         if (snapshot.getNodes().stream().noneMatch(MapGameService::hasImage)) {
-            throw new IllegalArgumentException("Aggiungi almeno un'immagine alla mappa prima di pubblicare il gioco.");
+            throw new IllegalArgumentException(Messages.text("backend.aggiungi.almeno.un.immagine.alla.mappa.prima.di.pubblicare.il.gio"));
         }
         snapshot.getNodes().forEach(node -> node.setImageCandidates(null));
         map.setPublishedSnapshot(gson.toJson(snapshot));
@@ -127,7 +128,7 @@ public class MapGameService {
 
     public MindMapDto published(String token) {
         val map = repository.findByPublicToken(token)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Gioco non disponibile"));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.gioco.non.disponibile")));
         if (map.getPublishedSnapshot() == null) throw new ResponseStatusException(NOT_FOUND);
         return gson.fromJson(map.getPublishedSnapshot(), MindMapDto.class);
     }
@@ -204,17 +205,17 @@ public class MapGameService {
                     .distinct()
                     .toList();
             return hints.isEmpty()
-                    ? "Osserva i dettagli dell’immagine e prova un’altra casella. Puoi farcela!"
+                    ? Messages.text("backend.osserva.i.dettagli.dellimmagine.e.prova.unaltra.casella.puoi.farc")
                     : hints.get(ThreadLocalRandom.current().nextInt(hints.size()));
         }
 
         public synchronized Result attempt(String runId, String cardId, Long nodeId) {
-            if (!id.equals(runId)) throw new ResponseStatusException(CONFLICT, "Partita sostituita: ricarica il gioco.");
+            if (!id.equals(runId)) throw new ResponseStatusException(CONFLICT, Messages.text("backend.partita.sostituita.ricarica.il.gioco"));
             val answer = answers.get(cardId);
             val target = map.getNodes().stream().filter(n -> n.getId().equals(nodeId)).findFirst().orElse(null);
             if (answer == null || target == null || !hasImage(target)) throw new ResponseStatusException(BAD_REQUEST);
             if (finished != null || usedCards.contains(cardId) || matched.contains(nodeId)) {
-                throw new ResponseStatusException(CONFLICT, "Immagine o casella già completata.");
+                throw new ResponseStatusException(CONFLICT, Messages.text("backend.immagine.o.casella.gia.completata"));
             }
             attempts++;
             val correct = answer.getImageUri().equals(originalImages.get(nodeId));
@@ -235,7 +236,7 @@ public class MapGameService {
             val level = 1 + matched.size() * 4 / Math.max(1, total);
             val prizes = map.getPrizes();
             val prize = prizes != null && prizes.size() == 5 && prizes.get(level - 1) != null
-                    ? prizes.get(level - 1) : "Esploratore delle meraviglie";
+                    ? prizes.get(level - 1) : Messages.text("backend.esploratore.delle.meraviglie");
             return new Result(correct, hint, attempts, errors, matched.size(), total, seconds, level, prize, complete);
         }
     }

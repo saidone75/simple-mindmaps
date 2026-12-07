@@ -17,54 +17,56 @@
   -->
 
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:lang="${interfaceLanguage}">
 <head>
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Accedi · Alice's Simple Mind Maps</title>
+    <title th:text="#{page.login.title}">Accedi · Alice's Simple Mind Maps</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <th:block th:replace="~{fragments/i18n :: scripts}"></th:block>
 </head>
 <body class="login-page">
+<nav th:replace="~{fragments/i18n :: languages}"></nav>
 <main class="login-shell" aria-labelledby="login-title">
-    <section class="login-card" aria-label="Modulo di accesso">
+    <section class="login-card" aria-label="Modulo di accesso" th:aria-label="#{ui.modulo.di.accesso}">
         <p class="section-kicker">Alice's Simple Mind Maps</p>
-        <button type="button" class="login-card-bunny" aria-label="Fai fare una capriola al coniglietto">🐇</button>
+        <button type="button" class="login-card-bunny" aria-label="Fai fare una capriola al coniglietto" th:aria-label="#{ui.fai.fare.una.capriola.al.coniglietto}">🐇</button>
         <div class="login-card-header">
-            <p>Inserisci le credenziali per ritrovare le tue mappe mentali.</p>
+            <p><th:block th:text="#{ui.inserisci.le.credenziali.per.ritrovare.le.tue.mappe.mentali}">Inserisci le credenziali per ritrovare le tue mappe mentali.</th:block></p>
         </div>
 
         <div th:if="${param.error}" class="login-alert login-alert-error" role="alert">
-            Username o password non corretti. Riprova con calma.
+            <th:block th:text="#{ui.username.o.password.non.corretti.riprova.con.calma}">Username o password non corretti. Riprova con calma.</th:block>
         </div>
         <div th:if="${param.rate_limited}" class="login-alert login-alert-error" role="alert">
-            Troppi tentativi non riusciti. Attendi 15 minuti prima di riprovare.
+            <th:block th:text="#{ui.troppi.tentativi.non.riusciti.attendi.15.minuti.prima.di.riprovar}">Troppi tentativi non riusciti. Attendi 15 minuti prima di riprovare.</th:block>
         </div>
         <output th:if="${param.logout}" class="login-alert login-alert-ok">
-            Sei uscito correttamente. A presto!
+            <th:block th:text="#{ui.sei.uscito.correttamente.a.presto}">Sei uscito correttamente. A presto!</th:block>
         </output>
 
         <output th:if="${param.passwordChanged}" class="login-alert login-alert-ok">
-            Password aggiornata. Accedi con la nuova password.
+            <th:block th:text="#{ui.password.aggiornata.accedi.con.la.nuova.password}">Password aggiornata. Accedi con la nuova password.</th:block>
         </output>
 
         <form th:action="@{/login}" method="post" class="login-form">
             <div class="login-field">
-                <label for="username">Username</label>
+                <label for="username"><th:block th:text="#{ui.username}">Username</th:block></label>
                 <div class="login-input-wrap">
                     <span aria-hidden="true">👤</span>
-                    <input id="username" name="username" type="text" autocomplete="username" placeholder="il-tuo-username" required>
+                    <input id="username" name="username" type="text" autocomplete="username" placeholder="il-tuo-username" required th:placeholder="#{ui.il.tuo.username}">
                 </div>
             </div>
             <div class="login-field">
-                <label for="password">Password</label>
+                <label for="password"><th:block th:text="#{ui.password}">Password</th:block></label>
                 <div class="login-input-wrap">
                     <span aria-hidden="true">🗝️</span>
                     <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
                 </div>
             </div>
-            <button type="submit" class="login-submit">Accedi</button>
+            <button type="submit" class="login-submit"><th:block th:text="#{ui.accedi}">Accedi</th:block></button>
         </form>
     </section>
 </main>

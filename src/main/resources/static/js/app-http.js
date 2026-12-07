@@ -25,7 +25,7 @@
 
     async function request(url, options = {}, {
         format = 'json', messages = {}, sessionStatuses = [401], serverMessages = false,
-        sessionMessage = 'La sessione è scaduta. Accedi di nuovo prima di continuare; conserva le modifiche non salvate.',
+        sessionMessage = globalThis.MindMapI18n.t('js.la.sessione.e.scaduta.accedi.di.nuovo.prima.di.continuare.conserv'),
         httpErrorMessage
     } = {}) {
         let response;
@@ -41,17 +41,17 @@
             response = await fetch(url, { ...options, headers });
         } catch (error) {
             if (error.name === 'AbortError') throw error;
-            throw new Error('Connessione al server non riuscita. Le modifiche potrebbero non essere salvate. Controlla la connessione e riprova.');
+            throw new Error(globalThis.MindMapI18n.t('js.connessione.al.server.non.riuscita.le.modifiche.potrebbero.non.es'));
         }
         if (response.redirected || sessionStatuses.includes(response.status)) throw httpError(sessionMessage, 401);
         if (!response.ok) {
             const body = serverMessages ? await response.json().catch(() => ({})) : {};
             throw httpError(messages[response.status] || body?.detail || body?.message || httpErrorMessage
-                || `Operazione non riuscita (HTTP ${response.status}). Riprova; le modifiche potrebbero non essere salvate.`, response.status);
+                || globalThis.MindMapI18n.t('js.operazione.non.riuscita.http.0.riprova.le.modifiche.potrebbero.no', response.status), response.status);
         }
         const contentType = response.headers.get('Content-Type') || '';
         if (format === 'empty') {
-            if (contentType.includes('text/html')) throw new Error('Risposta inattesa dal server. Verifica l’accesso e riprova.');
+            if (contentType.includes('text/html')) throw new Error(globalThis.MindMapI18n.t('js.risposta.inattesa.dal.server.verifica.laccesso.e.riprova'));
             return undefined;
         }
         let expected;
@@ -72,13 +72,13 @@
             default:
                 expected = /application\/pdf/i;
         }
-        if (!expected.test(contentType)) throw new Error('Risposta inattesa dal server. Verifica l’accesso e riprova.');
+        if (!expected.test(contentType)) throw new Error(globalThis.MindMapI18n.t('js.risposta.inattesa.dal.server.verifica.laccesso.e.riprova'));
         try {
             const result = format === 'json' ? await response.json() : await response.blob();
             if (format === 'json' && (!result || typeof result !== 'object' || Array.isArray(result))) throw new Error('Invalid response');
             return result;
         } catch {
-            throw new Error('Risposta del server incompleta o non valida. Controlla la connessione e riprova.');
+            throw new Error(globalThis.MindMapI18n.t('js.risposta.del.server.incompleta.o.non.valida.controlla.la.connessi'));
         }
     }
 

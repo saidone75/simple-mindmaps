@@ -17,76 +17,78 @@
   -->
 
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:lang="${interfaceLanguage}">
 <head>
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' — Gioco delle immagini'">Gioco delle immagini</title>
+    <title th:text="#{ui.game.page.title(${title})}">Gioco delle immagini</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/map-game.css}">
+    <th:block th:replace="~{fragments/i18n :: scripts}"></th:block>
 </head>
 <body class="playful-game">
+<nav th:replace="~{fragments/i18n :: languages}"></nav>
 <main class="game-page game-unavailable" th:if="${unavailable == true}">
     <span class="game-mascot" aria-hidden="true">🧭</span>
-    <h1>La tua avventura ti aspetta!</h1>
-    <p>Il gioco ha cambiato indirizzo. Chiedi alla maestra il nuovo link e torna a esplorare!</p>
+    <h1><th:block th:text="#{ui.la.tua.avventura.ti.aspetta}">La tua avventura ti aspetta!</th:block></h1>
+    <p><th:block th:text="#{ui.il.gioco.ha.cambiato.indirizzo.chiedi.alla.maestra.il.nuovo.link}">Il gioco ha cambiato indirizzo. Chiedi alla maestra il nuovo link e torna a esplorare!</th:block></p>
 </main>
 <main class="game-page" th:if="${unavailable != true}">
     <header class="game-hero">
         <div class="game-hero-copy">
-            <span class="game-eyebrow"><span aria-hidden="true">✦</span> Una mappa, tante scoperte</span>
+            <span class="game-eyebrow"><span aria-hidden="true">✦</span> <th:block th:text="#{ui.una.mappa.tante.scoperte}">Una mappa, tante scoperte</th:block></span>
             <h1 th:text="${title}">Gioco delle immagini</h1>
-            <p>Ogni immagine cerca casa. La aiutiamo a trovarla?</p>
-            <a class="secondary-btn small-btn" th:if="${teacherPage != null}" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}">← Scegli un altro gioco</a>
-            <div class="game-instructions" aria-label="Come si gioca">
-                <span><b>1</b> Scegli un’immagine</span>
-                <span><b>2</b> Portala nella sua casella</span>
-                <span><b>3</b> Fai una nuova scoperta!</span>
+            <p><th:block th:text="#{ui.ogni.immagine.cerca.casa.la.aiutiamo.a.trovarla}">Ogni immagine cerca casa. La aiutiamo a trovarla?</th:block></p>
+            <a class="secondary-btn small-btn" th:if="${teacherPage != null}" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}"><th:block th:text="#{ui.scegli.un.altro.gioco}">← Scegli un altro gioco</th:block></a>
+            <div class="game-instructions" aria-label="Come si gioca" th:aria-label="#{ui.come.si.gioca}">
+                <span><b>1</b> <th:block th:text="#{ui.scegli.unimmagine}">Scegli un’immagine</th:block></span>
+                <span><b>2</b> <th:block th:text="#{ui.portala.nella.sua.casella}">Portala nella sua casella</th:block></span>
+                <span><b>3</b> <th:block th:text="#{ui.fai.una.nuova.scoperta}">Fai una nuova scoperta!</th:block></span>
             </div>
         </div>
         <div class="game-hero-art" aria-hidden="true"><span class="hero-spark spark-one">✦</span><span class="game-mascot">🐰</span><span class="hero-spark spark-two">✧</span></div>
     </header>
     <div class="game-toolbar">
         <div class="game-progress-wrap">
-            <span id="game-stats">Tante piccole scoperte ti aspettano</span>
-            <progress id="game-progress" value="0" max="1" aria-label="Immagini al loro posto"></progress>
+            <span id="game-stats"><th:block th:text="#{ui.tante.piccole.scoperte.ti.aspettano}">Tante piccole scoperte ti aspettano</th:block></span>
+            <progress id="game-progress" value="0" max="1" aria-label="Immagini al loro posto" th:aria-label="#{ui.immagini.al.loro.posto}"></progress>
         </div>
-        <fieldset class="game-zoom-controls" aria-label="Grandezza della mappa">
-            <label for="game-zoom">🔍 Guarda più da vicino</label>
+        <fieldset class="game-zoom-controls" aria-label="Grandezza della mappa" th:aria-label="#{ui.grandezza.della.mappa}">
+            <label for="game-zoom"><th:block th:text="#{ui.guarda.piu.da.vicino}">🔍 Guarda più da vicino</th:block></label>
             <div class="game-zoom-buttons">
-                <button id="game-zoom-out" type="button" aria-label="Rimpicciolisci la mappa">−</button>
+                <button id="game-zoom-out" type="button" aria-label="Rimpicciolisci la mappa" th:aria-label="#{ui.rimpicciolisci.la.mappa}">−</button>
                 <input id="game-zoom" type="range" min="10" max="250" step="1" value="100">
-                <button id="game-zoom-in" type="button" aria-label="Ingrandisci la mappa">+</button>
+                <button id="game-zoom-in" type="button" aria-label="Ingrandisci la mappa" th:aria-label="#{ui.ingrandisci.la.mappa}">+</button>
                 <output id="game-zoom-value" for="game-zoom">100%</output>
-                <button id="game-zoom-fit" type="button">Vedi tutta la mappa</button>
+                <button id="game-zoom-fit" type="button"><th:block th:text="#{ui.vedi.tutta.la.mappa}">Vedi tutta la mappa</th:block></button>
             </div>
         </fieldset>
-        <button id="game-sound" class="secondary-btn" type="button" aria-pressed="true" aria-label="Suoni del gioco">🔊 Suoni attivi</button>
+        <button id="game-sound" class="secondary-btn" type="button" aria-pressed="true" aria-label="Suoni del gioco" th:aria-label="#{ui.suoni.del.gioco}"><th:block th:text="#{ui.suoni.attivi}">🔊 Suoni attivi</th:block></button>
     </div>
-    <section id="game-level-card" class="game-level-card" aria-label="Il tuo livello" hidden>
+    <section id="game-level-card" class="game-level-card" aria-label="Il tuo livello" hidden th:aria-label="#{ui.il.tuo.livello}">
         <span id="game-level-label" class="game-eyebrow"></span>
-        <h2 id="game-level-prize">Il tuo titolo premio</h2>
-        <p>Ogni scoperta ti porta avanti. Hai tutto il tempo che vuoi!</p>
+        <h2 id="game-level-prize"><th:block th:text="#{ui.il.tuo.titolo.premio}">Il tuo titolo premio</th:block></h2>
+        <p><th:block th:text="#{ui.ogni.scoperta.ti.porta.avanti.hai.tutto.il.tempo.che.vuoi}">Ogni scoperta ti porta avanti. Hai tutto il tempo che vuoi!</th:block></p>
     </section>
-    <div class="game-feedback-wrap"><span class="feedback-friend" aria-hidden="true">💬</span><output id="game-feedback" aria-live="polite">Qui si impara provando. Hai tutto il tempo che vuoi!</output></div>
+    <div class="game-feedback-wrap"><span class="feedback-friend" aria-hidden="true">💬</span><output id="game-feedback" aria-live="polite"><th:block th:text="#{ui.qui.si.impara.provando.hai.tutto.il.tempo.che.vuoi}">Qui si impara provando. Hai tutto il tempo che vuoi!</th:block></output></div>
     <div class="game-layout">
-        <aside class="game-image-basket" aria-label="Immagini da sistemare">
-            <div class="basket-heading"><span aria-hidden="true">🎒</span><div><h2>Il tuo zainetto</h2><p>Prendi un’immagine!</p></div></div>
-            <div id="game-images"><p class="basket-empty">Le immagini arriveranno appena inizi a giocare.</p></div>
+        <aside class="game-image-basket" aria-label="Immagini da sistemare" th:aria-label="#{ui.immagini.da.sistemare}">
+            <div class="basket-heading"><span aria-hidden="true">🎒</span><div><h2><th:block th:text="#{ui.il.tuo.zainetto}">Il tuo zainetto</th:block></h2><p><th:block th:text="#{ui.prendi.unimmagine}">Prendi un’immagine!</th:block></p></div></div>
+            <div id="game-images"><p class="basket-empty"><th:block th:text="#{ui.le.immagini.arriveranno.appena.inizi.a.giocare}">Le immagini arriveranno appena inizi a giocare.</th:block></p></div>
         </aside>
-        <section class="game-map-panel" aria-label="La tua mappa">
-            <div class="game-map-heading"><span><span aria-hidden="true">🗺️</span> La mappa delle scoperte</span><small>Trascina lo sfondo con la manina per esplorare. Tocca un’immagine e poi la sua casella.</small></div>
+        <section class="game-map-panel" aria-label="La tua mappa" th:aria-label="#{ui.la.tua.mappa}">
+            <div class="game-map-heading"><span><span aria-hidden="true">🗺️</span> <th:block th:text="#{ui.la.mappa.delle.scoperte}">La mappa delle scoperte</th:block></span><small><th:block th:text="#{ui.trascina.lo.sfondo.con.la.manina.per.esplorare.tocca.unimmagine.e}">Trascina lo sfondo con la manina per esplorare. Tocca un’immagine e poi la sua casella.</th:block></small></div>
             <div class="game-board-scroll">
                 <div id="game-welcome" class="game-welcome">
                     <span aria-hidden="true">🧩</span>
-                    <h2>Mettiamo insieme le idee!</h2>
-                    <p>Accompagna ogni immagine al posto giusto.</p>
-                    <button id="start-game" type="button" th:attr="data-auto-start=${autoStart == true}">Giochiamo! <span aria-hidden="true">→</span></button>
-                    <span class="welcome-note">Nessuna fretta. Ogni tentativo conta.</span>
+                    <h2><th:block th:text="#{ui.mettiamo.insieme.le.idee}">Mettiamo insieme le idee!</th:block></h2>
+                    <p><th:block th:text="#{ui.accompagna.ogni.immagine.al.posto.giusto}">Accompagna ogni immagine al posto giusto.</th:block></p>
+                    <button id="start-game" type="button" th:attr="data-auto-start=${autoStart == true}"><th:block th:text="#{ui.giochiamo}">Giochiamo!</th:block> <span aria-hidden="true">→</span></button>
+                    <span class="welcome-note"><th:block th:text="#{ui.nessuna.fretta.ogni.tentativo.conta}">Nessuna fretta. Ogni tentativo conta.</th:block></span>
                 </div>
-                <svg id="game-board" xmlns="http://www.w3.org/2000/svg" aria-label="Mappa da completare" hidden></svg>
+                <svg id="game-board" xmlns="http://www.w3.org/2000/svg" aria-label="Mappa da completare" hidden th:aria-label="#{ui.mappa.da.completare}"></svg>
             </div>
         </section>
     </div>
@@ -95,29 +97,29 @@
     <div class="game-completion-card">
         <div class="game-completion-trophy" aria-hidden="true">🌟</div>
         <span id="game-level-celebration-number" class="game-eyebrow"></span>
-        <h2 id="game-level-celebration-title">Una nuova conquista!</h2>
-        <p class="game-completion-award">Hai conquistato il titolo di</p>
+        <h2 id="game-level-celebration-title"><th:block th:text="#{ui.una.nuova.conquista}">Una nuova conquista!</th:block></h2>
+        <p class="game-completion-award"><th:block th:text="#{ui.hai.conquistato.il.titolo.di}">Hai conquistato il titolo di</th:block></p>
         <p id="game-level-celebration-prize" class="game-completion-prize"></p>
-        <p>Un’immagine alla volta, stai facendo grandi scoperte!</p>
+        <p><th:block th:text="#{ui.unimmagine.alla.volta.stai.facendo.grandi.scoperte}">Un’immagine alla volta, stai facendo grandi scoperte!</th:block></p>
         <form method="dialog" class="game-completion-actions">
-            <button type="submit" autofocus>Continuiamo! →</button>
+            <button type="submit" autofocus><th:block th:text="#{ui.continuiamo}">Continuiamo! →</th:block></button>
         </form>
     </div>
 </dialog>
 <dialog id="game-completion" class="game-completion" th:if="${unavailable != true}" aria-labelledby="game-completion-title" aria-describedby="game-completion-message">
     <div class="game-completion-card">
         <div class="game-completion-confetti" aria-hidden="true"></div>
-        <button id="game-completion-dismiss" class="game-completion-dismiss" type="button" aria-label="Chiudi il festeggiamento">×</button>
+        <button id="game-completion-dismiss" class="game-completion-dismiss" type="button" aria-label="Chiudi il festeggiamento" th:aria-label="#{ui.chiudi.il.festeggiamento}">×</button>
         <div class="game-completion-trophy" aria-hidden="true">🏆</div>
-        <span class="game-eyebrow">Livello 5 di 5 · Tutte le immagini al loro posto!</span>
-        <h2 id="game-completion-title">Ce l’hai fatta!</h2>
-        <p class="game-completion-award">Ti sei meritato il prestigioso titolo di</p>
+        <span class="game-eyebrow"><th:block th:text="#{ui.livello.5.di.5.tutte.le.immagini.al.loro.posto}">Livello 5 di 5 · Tutte le immagini al loro posto!</th:block></span>
+        <h2 id="game-completion-title"><th:block th:text="#{ui.ce.lhai.fatta}">Ce l’hai fatta!</th:block></h2>
+        <p class="game-completion-award"><th:block th:text="#{ui.ti.sei.meritato.il.prestigioso.titolo.di}">Ti sei meritato il prestigioso titolo di</th:block></p>
         <p id="game-completion-prize" class="game-completion-prize"></p>
-        <p id="game-completion-message">Hai completato la mappa! Ogni tentativo ti ha aiutato a fare una nuova scoperta.</p>
+        <p id="game-completion-message"><th:block th:text="#{ui.hai.completato.la.mappa.ogni.tentativo.ti.ha.aiutato.a.fare.una.n}">Hai completato la mappa! Ogni tentativo ti ha aiutato a fare una nuova scoperta.</th:block></p>
         <div class="game-completion-actions">
-            <button id="game-completion-replay" type="button">Giochiamo ancora ↻</button>
-            <a class="secondary-btn" th:if="${teacherPage != null}" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}">Scegli un altro gioco 🧩</a>
-            <button id="game-completion-view" class="secondary-btn" type="button" autofocus>Guarda la tua mappa</button>
+            <button id="game-completion-replay" type="button"><th:block th:text="#{ui.giochiamo.ancora}">Giochiamo ancora ↻</th:block></button>
+            <a class="secondary-btn" th:if="${teacherPage != null}" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}"><th:block th:text="#{ui.scegli.un.altro.gioco2}">Scegli un altro gioco 🧩</th:block></a>
+            <button id="game-completion-view" class="secondary-btn" type="button" autofocus><th:block th:text="#{ui.guarda.la.tua.mappa}">Guarda la tua mappa</th:block></button>
         </div>
     </div>
 </dialog>

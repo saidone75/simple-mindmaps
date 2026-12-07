@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.controller;
 
+import org.saidone.mindmaps.i18n.Messages;
 import com.github.slugify.Slugify;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -84,7 +85,7 @@ public class MapTransferController {
             log.error("Errore nel trasferimento di una mappa: {} {} (HTTP {}).",
                     request.getMethod(), request.getRequestURI(), status.value(), exception);
             return ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status,
-                    "Non riesco a completare il trasferimento della mappa. La causa è stata registrata nei log del server."));
+                    Messages.text("backend.non.riesco.a.completare.il.trasferimento.della.mappa.la.causa.e.s")));
         }
         val problem = ((ErrorResponse) exception).getBody();
         log.warn("Trasferimento mappa rifiutato: {} {} (HTTP {}): {}",
@@ -93,6 +94,6 @@ public class MapTransferController {
     }
 
     private ResponseStatusException tooLarge() {
-        return new ResponseStatusException(PAYLOAD_TOO_LARGE, "Il file della mappa supera il limite di 100 MB.");
+        return new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.il.file.della.mappa.supera.il.limite.di.100.mb"));
     }
 }

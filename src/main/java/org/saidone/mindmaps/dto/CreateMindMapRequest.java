@@ -23,6 +23,6 @@ import lombok.Data;
 
 @Data
 public class CreateMindMapRequest {
-    @NotBlank
+    @NotBlank(message = "{validation.map.title.required}")
     private String title;
 }
