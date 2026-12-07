@@ -7,6 +7,11 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Cache delle dimensioni delle immagini nel browser limitata per numero di voci e spazio occupato dagli indirizzi, mantenendo corretti i caricamenti ancora in corso; riferimenti ai salvataggi immagine falliti rimossi quando il nodo cambia immagine o viene eliminato.
+- Writer GIF rilasciato anche se la preparazione dei metadati dell’animazione fallisce.
+
 ### Added
 
 - Gestione utenti nelle preferenze per amministratori e co-amministratori: creazione, elenco, blocco, cancellazione con conferma, reset password e nomina co-amministratori. Ruolo amministratore dell’account iniziale garantito a ogni avvio; protezione del proprio account e dell’ultimo amministratore attivo.
