@@ -23,6 +23,6 @@ import lombok.Data;
 
 @Data
 public class CreateMindMapRequest {
-    @NotBlank
+    @NotBlank(message = "Inserisci un titolo per la mappa.")
     private String title;
 }
