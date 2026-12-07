@@ -14,6 +14,7 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ### Added
 
+- **Creazione di mappe da foto** tramite il pulsante *Crea mappa da foto* in *Avvio rapido*, per gli utenti con AI abilitata. Trascrizione con OpenAI di testi e collegamenti visibili, elaborazione in background con avanzamento e apertura nell’editor. Supportati JPEG, PNG e WebP, con limite predefinito configurabile di 20 MB.
 - Gestione utenti nelle preferenze per amministratori e co-amministratori: creazione, elenco, blocco, cancellazione con conferma, reset password e nomina co-amministratori. Ruolo amministratore dell’account iniziale garantito a ogni avvio; protezione del proprio account e dell’ultimo amministratore attivo.
 - Abilitazione AI per utente, modificabile solo dagli amministratori: card nascosta e generazione rifiutata lato server quando disabilitata.
 
