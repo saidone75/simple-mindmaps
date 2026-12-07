@@ -7,6 +7,11 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Security
+
+- Esportazioni PNG/PDF con parsing XML protetto da DTD ed entità esterne, script disabilitati e risorse Batik limitate alle immagini preparate dall’applicazione. Le immagini remote passano dal downloader con controlli sugli indirizzi pubblici e dalla normalizzazione; introdotti limiti per payload SVG, complessità, immagini e raster finale.
+- Risposte OpenAI non valide non più riportate integralmente nei log, per evitare di conservare i contenuti trascritti o generati.
+
 ### Fixed
 
 - Cache delle dimensioni delle immagini nel browser limitata per numero di voci e spazio occupato dagli indirizzi, mantenendo corretti i caricamenti ancora in corso; riferimenti ai salvataggi immagine falliti rimossi quando il nodo cambia immagine o viene eliminato.

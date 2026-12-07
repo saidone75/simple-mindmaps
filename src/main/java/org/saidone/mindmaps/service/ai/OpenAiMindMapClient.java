@@ -172,7 +172,7 @@ class OpenAiMindMapClient {
             val rawJson = root.path("choices").path(0).path("message").path("content").asText();
             return objectMapper.readValue(rawJson, MindMapDto.class);
         } catch (Exception e) {
-            log.error("Risposta OpenAI non valida: {}", responseBody, e);
+            log.error("Risposta OpenAI non valida (tipo errore: {}).", e.getClass().getSimpleName());
             throw new IllegalStateException("La risposta di OpenAI non è valida o è incompleta.");
         }
     }
