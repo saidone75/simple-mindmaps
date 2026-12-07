@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.service.ai;
 
+import org.saidone.mindmaps.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
@@ -54,7 +55,7 @@ public class MapGenerationApplicationService {
 
     public MindMapDto generateFromPhoto(byte[] photo, MediaType photoType, GenerationProgress progress) {
         currentUser.requireAi();
-        progress.update("Sto leggendo la mappa nella foto…", 0, 0);
+        progress.update(Messages.text("backend.sto.leggendo.la.mappa.nella.foto"), 0, 0);
         return photoGeneration.generateMindMap(photo, photoType);
     }
 
@@ -68,10 +69,10 @@ public class MapGenerationApplicationService {
         RuntimeException lastError = null;
         for (int i = 1; i <= attempts; i++) {
             try {
-                progress.update(i == 1 ? "Sto creando la mappa con l’AI…"
-                        : String.format("Sto riprovando a creare la mappa (tentativo %d di %d)…", i, attempts), 0, 0);
+                progress.update(i == 1 ? Messages.text("backend.sto.creando.la.mappa.con.lai")
+                        : String.format(Messages.text("backend.sto.riprovando.a.creare.la.mappa.tentativo.d.di.d"), i, attempts), 0, 0);
                 val generated = mapGenerationService.generateMindMap(request);
-                progress.update("Sto controllando i nodi e i collegamenti della mappa…", 0, 0);
+                progress.update(Messages.text("backend.sto.controllando.i.nodi.e.i.collegamenti.della.mappa"), 0, 0);
                 sanitize(generated);
                 enforceDepth(generated, request.getMaxDepth());
                 return generated;
@@ -83,15 +84,15 @@ public class MapGenerationApplicationService {
         if (lastError != null && StringUtils.hasText(lastError.getMessage())) {
             throw new IllegalStateException(lastError.getMessage(), lastError);
         }
-        throw new IllegalStateException("Impossibile generare la mindmap con l'AI al momento.", lastError);
+        throw new IllegalStateException(Messages.text("backend.impossibile.generare.la.mindmap.con.l.ai.al.momento"), lastError);
     }
 
     private void validateRequestLimits(MapGenerationRequestDto request) {
         if (request == null) {
-            throw new IllegalStateException("Richiesta di generazione non valida.");
+            throw new IllegalStateException(Messages.text("backend.richiesta.di.generazione.non.valida"));
         }
         if (!StringUtils.hasText(request.getTopic())) {
-            throw new IllegalStateException("Inserisci un argomento o una breve descrizione.");
+            throw new IllegalStateException(Messages.text("backend.inserisci.un.argomento.o.una.breve.descrizione"));
         }
         request.setTopic(request.getTopic().trim());
         if (request.getMaxDepth() == null) {
@@ -112,7 +113,7 @@ public class MapGenerationApplicationService {
 
     private void sanitize(MindMapDto generated) {
         if (generated == null || generated.getNodes() == null || generated.getNodes().isEmpty()) {
-            throw new IllegalStateException("L'IA non ha generato una mindmap valida.");
+            throw new IllegalStateException(Messages.text("backend.l.ia.non.ha.generato.una.mindmap.valida"));
         }
         if (!StringUtils.hasText(generated.getTitle())) {
             generated.setTitle("Mindmap generata dall'IA");
@@ -121,13 +122,13 @@ public class MapGenerationApplicationService {
         if (prizes == null || prizes.size() != 5
                 || prizes.stream().anyMatch(prize -> !StringUtils.hasText(prize) || prize.strip().length() > 120)
                 || prizes.stream().map(prize -> prize.strip().toLowerCase(java.util.Locale.ROOT)).distinct().count() != 5) {
-            throw new IllegalStateException("L'AI non ha generato cinque titoli premio validi e diversi.");
+            throw new IllegalStateException(Messages.text("backend.l.ai.non.ha.generato.cinque.titoli.premio.validi.e.diversi"));
         }
         generated.setPrizes(prizes.stream().map(String::strip).toList());
 
         val original = generated.getNodes();
         if (!hasValidNode(original.getFirst())) {
-            throw new IllegalStateException("L’AI non ha generato un nodo principale valido.");
+            throw new IllegalStateException(Messages.text("backend.lai.non.ha.generato.un.nodo.principale.valido"));
         }
         val indices = new int[original.size()];
         Arrays.fill(indices, -1);
@@ -150,13 +151,13 @@ public class MapGenerationApplicationService {
             // ever interpreting an old index as an index into the compacted list.
             while (parent != null) {
                 if (parent < 0 || parent >= cursor) {
-                    throw new IllegalStateException("L’AI ha generato collegamenti tra nodi non validi.");
+                    throw new IllegalStateException(Messages.text("backend.lai.ha.generato.collegamenti.tra.nodi.non.validi"));
                 }
                 val index = parent.intValue();
                 if (indices[index] >= 0) break;
                 val ancestor = original.get(index);
                 if (ancestor == null) {
-                    throw new IllegalStateException("L’AI ha collegato un nodo a un genitore mancante.");
+                    throw new IllegalStateException(Messages.text("backend.lai.ha.collegato.un.nodo.a.un.genitore.mancante"));
                 }
                 cursor = index;
                 parent = ancestor.getParentId();
@@ -243,7 +244,7 @@ public class MapGenerationApplicationService {
     }
 
     private NodeDto normalizeNodeDescription(NodeDto node) {
-        val text = node.getText() == null ? "Nodo" : node.getText().trim();
+        val text = node.getText() == null ? Messages.text("backend.nodo") : node.getText().trim();
         if (!StringUtils.hasText(node.getDescription())) {
             node.setDescription(String.format("Breve descrizione: %s.", text));
             return node;

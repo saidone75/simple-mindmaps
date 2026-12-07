@@ -43,9 +43,9 @@
 
         function updateSpinner() {
             const nodes = progress?.totalNodes > 0
-                ? `Nodi preparati ${progress.completedNodes} di ${progress.totalNodes}` : '';
-            const activity = connectionSlow ? 'La connessione è lenta, continuo a controllare…'
-                : progress?.activity || 'Sto avviando la creazione della mappa…';
+                ? globalThis.MindMapI18n.t('js.nodi.preparati.0.di.1', progress.completedNodes, progress.totalNodes) : '';
+            const activity = connectionSlow ? globalThis.MindMapI18n.t('js.la.connessione.e.lenta.continuo.a.controllare')
+                : progress?.activity || globalThis.MindMapI18n.t('js.sto.avviando.la.creazione.della.mappa');
             globalThis.updateLoading(activity, nodes, progress || { totalNodes: 0 });
         }
 
@@ -73,10 +73,10 @@
                     headers: { Accept: 'application/json', ...options.headers }
                 }, {
                     sessionStatuses: [401],
-                    sessionMessage: 'La sessione è scaduta. Accedi di nuovo per continuare.',
+                    sessionMessage: globalThis.MindMapI18n.t('js.la.sessione.e.scaduta.accedi.di.nuovo.per.continuare'),
                     serverMessages: true,
                     messages,
-                    httpErrorMessage: 'Non riesco ad avviare la creazione della mappa. Riprova tra poco.'
+                    httpErrorMessage: globalThis.MindMapI18n.t('js.non.riesco.ad.avviare.la.creazione.della.mappa.riprova.tra.poco')
                 });
             } finally {
                 clearTimeout(timeout);
@@ -111,7 +111,7 @@
                 if (!running) return;
                 if (error.status === 401 || error.status === 403 || error.status === 404 || error.status === 400) {
                     fail(error.status === 404
-                        ? 'Questa attività non è più disponibile. Controlla Le mie mappe prima di riprovare.' : error.message);
+                        ? globalThis.MindMapI18n.t('js.questa.attivita.non.e.piu.disponibile.controlla.le.mie.mappe.prim') : error.message);
                     return;
                 }
                 connectionSlow = true;
@@ -134,7 +134,7 @@
                 if (running) showProgress(next);
             } catch (error) {
                 if (running) fail(error.status ? error.message
-                    : 'Non riesco a confermare l’avvio della creazione. Controlla Le mie mappe prima di riprovare.');
+                    : globalThis.MindMapI18n.t('js.non.riesco.a.confermare.lavvio.della.creazione.controlla.le.mie.m'));
             }
         }
 
@@ -149,7 +149,7 @@
                     includeBranchText: data.get('includeBranchText') === 'true',
                     includeWikimediaImages: data.get('searchWikimediaImages') === 'true'
                 })
-            }, textError, 'Sto avviando la creazione della mappa…');
+            }, textError, globalThis.MindMapI18n.t('js.sto.avviando.la.creazione.della.mappa'));
         });
 
         photoButton?.addEventListener('click', () => photoInput.click());
@@ -159,17 +159,17 @@
             photoInput.value = '';
             const maxBytes = Number(photoInput.dataset.maxBytes);
             const maxMiB = new Intl.NumberFormat('it-IT').format(maxBytes / (1024 * 1024));
-            const tooLarge = `La foto supera il limite di ${maxMiB} MiB.`;
+            const tooLarge = globalThis.MindMapI18n.t('js.la.foto.supera.il.limite.di.0.mib', maxMiB);
             if (photo.size === 0 || photo.size > maxBytes) {
-                photoError.textContent = photo.size === 0 ? 'La foto è vuota.' : tooLarge;
+                photoError.textContent = photo.size === 0 ? globalThis.MindMapI18n.t('js.la.foto.e.vuota') : tooLarge;
                 photoError.hidden = false;
                 return;
             }
             void start(photoInput.dataset.uploadUrl, {
                 headers: { 'Content-Type': 'application/octet-stream' }, body: photo
-            }, photoError, 'Sto caricando la foto…', 120000, {
+            }, photoError, globalThis.MindMapI18n.t('js.sto.caricando.la.foto'), 120000, {
                 413: tooLarge,
-                415: 'Scegli una foto in formato JPEG, PNG o WebP.'
+                415: globalThis.MindMapI18n.t('js.scegli.una.foto.in.formato.jpeg.png.o.webp')
             });
         });
         window.addEventListener('pagehide', () => stop(false));
@@ -182,8 +182,8 @@
             form.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 const confirmed = await openDialog({
-                    title: "Clonare la mappa?",
-                    message: "Verrà creata una copia completa della mappa.",
+                    title: globalThis.MindMapI18n.t('js.clonare.la.mappa'),
+                    message: globalThis.MindMapI18n.t('js.verra.creata.una.copia.completa.della.mappa'),
                     mode: "confirm"
                 });
                 if (confirmed) form.submit();
@@ -197,8 +197,8 @@
             form.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 const confirmed = await openDialog({
-                    title: "Eliminare la mappa?",
-                    message: "Questa azione non può essere annullata.",
+                    title: globalThis.MindMapI18n.t('js.eliminare.la.mappa'),
+                    message: globalThis.MindMapI18n.t('js.questa.azione.non.puo.essere.annullata'),
                     mode: "confirm"
                 });
                 if (confirmed) form.submit();
@@ -229,21 +229,21 @@
         importFile.value = '';
         importError.hidden = true;
         if (file.size > 100 * 1024 * 1024) {
-            importError.textContent = 'Il file della mappa supera il limite di 100 MB.';
+            importError.textContent = globalThis.MindMapI18n.t('js.il.file.della.mappa.supera.il.limite.di.100.mb');
             importError.hidden = false;
             return;
         }
         importButton.disabled = true;
-        globalThis.showLoading('Sto importando la mappa…');
+        globalThis.showLoading(globalThis.MindMapI18n.t('js.sto.importando.la.mappa'));
         try {
             const result = await globalThis.MindMapHttp.request('/api/maps/import', {
                 method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file
             }, {
                 serverMessages: true,
-                messages: { 400: 'Il file non contiene una mappa valida o completa.', 413: 'Il file della mappa supera il limite di 100 MB.' },
-                httpErrorMessage: 'Non riesco a importare la mappa. Riprova.'
+                messages: { 400: globalThis.MindMapI18n.t('js.il.file.non.contiene.una.mappa.valida.o.completa'), 413: globalThis.MindMapI18n.t('js.il.file.della.mappa.supera.il.limite.di.100.mb') },
+                httpErrorMessage: globalThis.MindMapI18n.t('js.non.riesco.a.importare.la.mappa.riprova')
             });
-            if (!Number.isSafeInteger(result.id) || result.id <= 0) throw new Error('Risposta del server non valida.');
+            if (!Number.isSafeInteger(result.id) || result.id <= 0) throw new Error(globalThis.MindMapI18n.t('js.risposta.del.server.non.valida'));
             location.assign(`/maps/${result.id}`);
         } catch (error) {
             importError.textContent = error.message;
@@ -263,14 +263,14 @@
         savingOrder = true;
         mapGrid.inert = true;
         orderStatus.hidden = false;
-        orderStatus.textContent = 'Sto salvando l’ordine delle mappe…';
+        orderStatus.textContent = globalThis.MindMapI18n.t('js.sto.salvando.lordine.delle.mappe');
         try {
             await globalThis.MindMapHttp.request('/api/maps/order', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ ids: ordered.map(card => Number(card.dataset.mapId)) })
             }, { format: 'empty', serverMessages: true,
-                messages: { 409: 'L’elenco è cambiato. Ricarica la pagina prima di riordinare le mappe.' } });
-            orderStatus.textContent = 'Ordine delle mappe salvato.';
+                messages: { 409: globalThis.MindMapI18n.t('js.lelenco.e.cambiato.ricarica.la.pagina.prima.di.riordinare.le.mapp') } });
+            orderStatus.textContent = globalThis.MindMapI18n.t('js.ordine.delle.mappe.salvato');
         } catch (error) {
             mapGrid.append(...previous);
             orderStatus.textContent = error.message;

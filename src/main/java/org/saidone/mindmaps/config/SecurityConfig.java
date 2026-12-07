@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.config;
 
+import org.saidone.mindmaps.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.saidone.mindmaps.repository.AppUserRepository;
@@ -77,7 +78,7 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService() {
         return username -> {
             val user = appUserRepository.findByUsernameIgnoreCase(username)
-                    .orElseThrow(() -> new UsernameNotFoundException("Utente non trovato"));
+                    .orElseThrow(() -> new UsernameNotFoundException(Messages.text("backend.utente.non.trovato")));
             return User.withUsername(user.getUsername())
                     .password(user.getPassword())
                     .disabled(!user.isEnabled())

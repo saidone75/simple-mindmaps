@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.service.ai;
 
+import org.saidone.mindmaps.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.apache.tika.Tika;
@@ -90,17 +91,17 @@ public class OpenAiPhotoMapGenerationService {
     public MediaType detectPhotoType(byte[] photo) {
         val type = tika.detect(photo);
         if (!PHOTO_TYPES.contains(type)) {
-            throw new IllegalArgumentException("La foto deve essere in formato JPEG, PNG o WebP.");
+            throw new IllegalArgumentException(Messages.text("backend.la.foto.deve.essere.in.formato.jpeg.png.o.webp"));
         }
         return MediaType.parseMediaType(type);
     }
 
     public MindMapDto generateMindMap(byte[] photo, MediaType mediaType) {
         if (photo == null || photo.length == 0) {
-            throw new IllegalArgumentException("La foto è vuota.");
+            throw new IllegalArgumentException(Messages.text("backend.la.foto.e.vuota"));
         }
         if (mediaType == null || !PHOTO_TYPES.contains(mediaType.toString())) {
-            throw new IllegalArgumentException("La foto deve essere in formato JPEG, PNG o WebP.");
+            throw new IllegalArgumentException(Messages.text("backend.la.foto.deve.essere.in.formato.jpeg.png.o.webp"));
         }
 
         val dataUrl = String.format("data:%s;base64,%s", mediaType, Base64.getEncoder().encodeToString(photo));
@@ -109,16 +110,16 @@ public class OpenAiPhotoMapGenerationService {
         ));
         if (map == null || map.getTitle() == null || map.getTitle().isBlank()
                 || map.getNodes() == null || map.getNodes().isEmpty()) {
-            throw new IllegalStateException("Nella foto non è stata riconosciuta una mappa leggibile.");
+            throw new IllegalStateException(Messages.text("backend.nella.foto.non.e.stata.riconosciuta.una.mappa.leggibile"));
         }
         for (int i = 0; i < map.getNodes().size(); i++) {
             val node = map.getNodes().get(i);
             if (node == null || node.getText() == null || node.getText().isBlank()) {
-                throw new IllegalStateException("La trascrizione contiene un nodo senza testo.");
+                throw new IllegalStateException(Messages.text("backend.la.trascrizione.contiene.un.nodo.senza.testo"));
             }
             val parent = node.getParentId();
             if (parent != null && (parent < 0 || parent >= i)) {
-                throw new IllegalStateException("La trascrizione contiene un collegamento non valido.");
+                throw new IllegalStateException(Messages.text("backend.la.trascrizione.contiene.un.collegamento.non.valido"));
             }
         }
         return map;

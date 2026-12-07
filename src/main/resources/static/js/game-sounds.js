@@ -16,8 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Shared verbatim by quizmaker-springboot and simple-mindmap: keep both copies in sync.
-globalThis.createGameSounds = function createGameSounds({ button: soundButton, storageKey = 'game-sound' } = {}) {
+// Shared audio API with quizmaker-springboot; keep optional labels backwards compatible.
+globalThis.createGameSounds = function createGameSounds({ button: soundButton, storageKey = 'game-sound', soundOnLabel = '🔊 Suoni attivi', soundOffLabel = '🔇 Suoni spenti' } = {}) {
     let context, enabled = true;
     const voices = new Set();
     const fanfares = [
@@ -41,7 +41,7 @@ globalThis.createGameSounds = function createGameSounds({ button: soundButton, s
     try { if (storageKey) enabled = localStorage.getItem(storageKey) !== 'off'; } catch { /* The optional sound preference must not prevent playback. */ }
     function refreshButton() {
         if (!soundButton) return;
-        soundButton.textContent = enabled ? '🔊 Suoni attivi' : '🔇 Suoni spenti';
+        soundButton.textContent = enabled ? soundOnLabel : soundOffLabel;
         soundButton.setAttribute('aria-pressed', String(enabled));
     }
     function stop() {

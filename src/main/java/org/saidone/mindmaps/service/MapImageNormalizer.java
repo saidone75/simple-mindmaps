@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.service;
 
+import org.saidone.mindmaps.i18n.Messages;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.apache.batik.bridge.*;
@@ -80,7 +81,7 @@ public class MapImageNormalizer {
             }
         } catch (Exception ex) {
             log.warn("Non riesco a normalizzare l’immagine (formato {}): {}", source.mediaType(), ex.toString());
-            throw new ResponseStatusException(BAD_REQUEST, "Non riesco a preparare questa immagine. Prova un’altra immagine.", ex);
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.non.riesco.a.preparare.questa.immagine.prova.unaltra.immagine"), ex);
         }
     }
 
@@ -149,7 +150,7 @@ public class MapImageNormalizer {
         val document = factory.newDocumentBuilder().parse(new ByteArrayInputStream(source));
         val doctype = document.getDoctype();
         if (doctype != null && doctype.getInternalSubset() != null && !doctype.getInternalSubset().isBlank()) {
-            throw new IllegalArgumentException("Le definizioni XML interne non sono supportate nelle immagini SVG.");
+            throw new IllegalArgumentException(Messages.text("backend.le.definizioni.xml.interne.non.sono.supportate.nelle.immagini.svg"));
         }
         if (doctype != null) document.removeChild(doctype);
         val transcoder = new PNGTranscoder() {
@@ -182,9 +183,9 @@ public class MapImageNormalizer {
         val sourceMetadata = reader.getStreamMetadata();
         if (sourceMetadata == null) throw new IllegalArgumentException("Metadati dell’animazione GIF mancanti.");
         val streamTree = sourceMetadata.getAsTree("javax_imageio_gif_stream_1.0");
-        if (streamTree == null) throw new IllegalArgumentException("Metadati dell’animazione GIF non validi.");
+        if (streamTree == null) throw new IllegalArgumentException(Messages.text("backend.metadati.dellanimazione.gif.non.validi"));
         val screen = child(streamTree, "LogicalScreenDescriptor");
-        if (screen == null) throw new IllegalArgumentException("Descrittore delle dimensioni GIF mancante.");
+        if (screen == null) throw new IllegalArgumentException(Messages.text("backend.descrittore.delle.dimensioni.gif.mancante"));
         val width = number(screen, "logicalScreenWidth");
         val height = number(screen, "logicalScreenHeight");
         checkPixels(width, height);
@@ -207,11 +208,11 @@ public class MapImageNormalizer {
                 pixels += (long) frameWidth * frameHeight;
                 if (pixels > 200_000_000) throw new IllegalArgumentException("Animation too large");
                 val frameMetadata = reader.getImageMetadata(i);
-                if (frameMetadata == null) throw new IllegalArgumentException("Metadati del frame GIF mancanti.");
+                if (frameMetadata == null) throw new IllegalArgumentException(Messages.text("backend.metadati.del.frame.gif.mancanti"));
                 val tree = frameMetadata.getAsTree("javax_imageio_gif_image_1.0");
-                if (tree == null) throw new IllegalArgumentException("Metadati del frame GIF non validi.");
+                if (tree == null) throw new IllegalArgumentException(Messages.text("backend.metadati.del.frame.gif.non.validi"));
                 val descriptor = child(tree, "ImageDescriptor");
-                if (descriptor == null) throw new IllegalArgumentException("Descrittore del frame GIF mancante.");
+                if (descriptor == null) throw new IllegalArgumentException(Messages.text("backend.descrittore.del.frame.gif.mancante"));
                 val left = (int) Math.floor(number(descriptor, "imageLeftPosition") * scale);
                 val top = (int) Math.floor(number(descriptor, "imageTopPosition") * scale);
                 val frame = resize(reader.read(i), Math.clamp((int) Math.round(frameWidth * scale), 1, Math.max(1, targetWidth - left)),

@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.controller;
 
+import org.saidone.mindmaps.i18n.Messages;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -83,11 +84,11 @@ public class UserPreferencesController {
         currentUser.requireManager();
         try {
             action.run();
-            redirect.addFlashAttribute("userMessage", "Operazione completata.");
+            redirect.addFlashAttribute("userMessage", Messages.text("backend.operazione.completata"));
         } catch (IllegalArgumentException exception) {
             redirect.addFlashAttribute("userError", exception.getMessage());
         } catch (DataIntegrityViolationException exception) {
-            redirect.addFlashAttribute("userError", "Operazione non riuscita: nome utente già presente o dati modificati. Ricarica la pagina.");
+            redirect.addFlashAttribute("userError", Messages.text("backend.operazione.non.riuscita.nome.utente.gia.presente.o.dati.modificat"));
         }
         return "redirect:/preferences#users";
     }
