@@ -158,7 +158,7 @@ let showLoading = globalThis.window?.showLoading ?? function showLoading(msg) {
         el.innerHTML = '<div class="loading-icon" aria-hidden="true">🐇</div><p></p>';
         document.body.appendChild(el);
     }
-    el.querySelector('p').textContent = msg || 'Caricamento...';
+    el.querySelector('p').textContent = msg || globalThis.MindMapI18n.t('js.caricamento');
     el.style.display = 'flex';
 };
 
@@ -271,7 +271,7 @@ async function restoreEditorState(snapshot) {
     const errorBox = document.getElementById("editor-request-error");
     errorBox.hidden = failedEditorRequests.size === 0;
     errorBox.textContent = [...failedEditorRequests.values()].join(" ");
-    if (autosaveStatus) autosaveStatus.textContent = "Mappa ripristinata e salvata.";
+    if (autosaveStatus) autosaveStatus.textContent = globalThis.MindMapI18n.t('js.mappa.ripristinata.e.salvata');
     const remap = id => id == null ? null : restored.nodeIds[id] ?? id;
     for (const entry of [...state.undoStack, ...state.redoStack]) {
         entry.selectedNodeId = remap(entry.selectedNodeId);
@@ -312,7 +312,7 @@ const { pushUndoSnapshot, beginInteractionSnapshot, commitInteractionSnapshot,
     },
     setBusy: busy => {
         document.querySelector(".editor-page").inert = busy;
-        if (busy) showLoading("Sto ripristinando la mappa…");
+        if (busy) showLoading(globalThis.MindMapI18n.t('js.sto.ripristinando.la.mappa'));
         else { hideLoading(); queueMicrotask(queueImageStorage); }
     },
     onError: reportEditorError,
@@ -663,13 +663,18 @@ function openContextMenu(event, nodeId) {
     content.style.position = "fixed";
     content.style.left = `${event.clientX}px`;
     content.style.top = `${event.clientY}px`;
-    content.innerHTML = `
-        <button type="button" data-action="add-child">➕ Aggiungi figlio</button>
-        <button type="button" data-action="edit-text">✏️ Modifica testo</button>
-        <button type="button" data-action="edit-branch">🌿 Modifica ramo</button>
-        <button type="button" data-action="upload-image">🖼️ Aggiungi immagine</button>
-        <button type="button" data-action="delete" class="danger">🗑️ Elimina nodo</button>
-    `;
+    for (const [action, key] of [
+        ['add-child', 'js.context.add'], ['edit-text', 'js.context.text'],
+        ['edit-branch', 'js.context.branch'], ['upload-image', 'js.context.image'],
+        ['delete', 'js.context.delete']
+    ]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.action = action;
+        button.textContent = globalThis.MindMapI18n.t(key);
+        if (action === 'delete') button.className = 'danger';
+        content.appendChild(button);
+    }
 
     document.body.appendChild(content);
 
@@ -939,25 +944,25 @@ function renderNodeActionButtons(group, node, nodeWidth) {
         {
             key: "add-child",
             label: "➕",
-            title: "Aggiungi nodo figlio",
+            title: globalThis.MindMapI18n.t('js.aggiungi.nodo.figlio'),
             onClick: () => addChildNode(node.id).catch(reportEditorError)
         },
         {
             key: "add-image",
             label: "🖼️",
-            title: "Aggiungi immagine",
+            title: globalThis.MindMapI18n.t('js.aggiungi.immagine'),
             onClick: () => startImageUploadForNode(node.id)
         },
         {
             key: "edit-emoji",
             label: "😀",
-            title: "Emoji nodo",
+            title: globalThis.MindMapI18n.t('js.emoji.nodo'),
             onClick: () => quickEditEmoji(node.id).catch(reportEditorError)
         },
         {
             key: "delete-node",
             label: "🗑️",
-            title: "Elimina nodo",
+            title: globalThis.MindMapI18n.t('js.elimina.nodo'),
             onClick: () => deleteNodeWithChecks(node.id).catch(reportEditorError)
         }
     ];
@@ -1422,8 +1427,8 @@ searchNodeImagesButton.addEventListener('click', async () => {
     const node = getNodeById(state.selectedNodeId);
     if (!node || leavingEditor || state.isApplyingHistory || searchNodeImagesButton.disabled) return;
     const terms = await openDialog({
-        title: 'Cerca immagini su Wikimedia',
-        message: 'Conferma o modifica le parole da cercare. Aggiungi dettagli per trovare immagini più pertinenti.',
+        title: globalThis.MindMapI18n.t('js.cerca.immagini.su.wikimedia'),
+        message: globalThis.MindMapI18n.t('js.conferma.o.modifica.le.parole.da.cercare.aggiungi.dettagli.per.tr'),
         mode: 'prompt',
         value: node.text || ''
     });
@@ -1439,7 +1444,7 @@ searchNodeImagesButton.addEventListener('click', async () => {
     searchNodeImagesButton.disabled = true;
     searchNodeImagesButton.setAttribute('aria-busy', 'true');
     searchNodeImagesButton.querySelector('span').textContent = '🐇';
-    showStatus(`Sto cercando immagini per "${query}"…`);
+    showStatus(globalThis.MindMapI18n.t('js.sto.cercando.immagini.per.0', query));
     try {
         await flushAutosave();
         if (imageSavePromise) await imageSavePromise;
@@ -1449,16 +1454,16 @@ searchNodeImagesButton.addEventListener('click', async () => {
         const result = await globalThis.MindMapHttp.request(`/api/nodes/${node.id}/image-search`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query })
         }, {
-            serverMessages: true, httpErrorMessage: 'Non riesco a cercare immagini su Wikimedia. Riprova.'
+            serverMessages: true, httpErrorMessage: globalThis.MindMapI18n.t('js.non.riesco.a.cercare.immagini.su.wikimedia.riprova')
         });
         if (leavingEditor || state.isApplyingHistory || getNodeById(node.id) !== node || node.text !== originalText || node.imageUri !== originalImage) {
-            showStatus('Il nodo è cambiato durante la ricerca. Premi Cerca per riprovare.');
+            showStatus(globalThis.MindMapI18n.t('js.il.nodo.e.cambiato.durante.la.ricerca.premi.cerca.per.riprovare'));
             return;
         }
         const used = new Set(state.map.nodes.filter(other => other.id !== node.id).map(other => other.imageUri));
         const images = [...new Set(result.images || [])].filter(uri => typeof uri === 'string' && !used.has(uri)).slice(0, 9);
         if (!images.length) {
-            showStatus('Non ho trovato nuove immagini adatte. Prova a rendere il testo del nodo più preciso.');
+            showStatus(globalThis.MindMapI18n.t('js.non.ho.trovato.nuove.immagini.adatte.prova.a.rendere.il.testo.del'));
             return;
         }
         pushUndoSnapshot();
@@ -1475,9 +1480,9 @@ searchNodeImagesButton.addEventListener('click', async () => {
         }
         render();
         await runAutosave(node);
-        showStatus(`Ho trovato ${images.length} immagini per "${node.text}". Puoi scegliere tra le alternative qui sotto.`);
+        showStatus(globalThis.MindMapI18n.t('js.ho.trovato.0.immagini.per.1.puoi.scegliere.tra.le.alternative.qui', images.length, node.text));
     } catch (error) {
-        showStatus(error.message || 'Ricerca non riuscita. Riprova.');
+        showStatus(error.message || globalThis.MindMapI18n.t('js.ricerca.non.riuscita.riprova'));
     } finally {
         searchNodeImagesButton.disabled = false;
         searchNodeImagesButton.removeAttribute('aria-busy');
@@ -1589,9 +1594,9 @@ function updateImagePreview(value) {
 function updateImageStorageControl(uri) {
     if (imageSavePromise) return;
     saveImageStatus.textContent = /^\/images\/[a-f0-9-]{36}$/.test(uri || '')
-        ? 'Questa immagine è conservata nella mappa.'
-        : imageStorageSwitch.checked ? 'Le immagini esterne vengono salvate e adattate automaticamente.'
-            : 'Il salvataggio automatico delle immagini è disattivato.';
+        ? globalThis.MindMapI18n.t('js.questa.immagine.e.conservata.nella.mappa')
+        : imageStorageSwitch.checked ? globalThis.MindMapI18n.t('js.le.immagini.esterne.vengono.salvate.e.adattate.automaticamente')
+            : globalThis.MindMapI18n.t('js.il.salvataggio.automatico.delle.immagini.e.disattivato');
 }
 
 function nextImageToStore() {
@@ -1614,7 +1619,7 @@ async function storeNextImage() {
 
 async function storeImageNode(node) {
     const source = node.imageUri;
-    const message = `Sto salvando l’immagine del nodo "${node.text}"…`;
+    const message = globalThis.MindMapI18n.t('js.sto.salvando.limmagine.del.nodo.0', node.text);
     saveImageStatus.textContent = message;
     if (autosaveStatus) autosaveStatus.textContent = message;
     try {
@@ -1623,16 +1628,16 @@ async function storeImageNode(node) {
         }, 'json', {
             serverMessages: true,
             messages: {
-                400: 'Non riesco a preparare l’immagine. Scegli un altro link o formato.',
-                409: 'L’immagine è cambiata durante il salvataggio.',
-                413: 'L’immagine supera il limite di 25 MB.',
-                502: `Non riesco a scaricare l’immagine del nodo "${node.text}". Controlla il link.`
+                400: globalThis.MindMapI18n.t('js.non.riesco.a.preparare.limmagine.scegli.un.altro.link.o.formato'),
+                409: globalThis.MindMapI18n.t('js.limmagine.e.cambiata.durante.il.salvataggio'),
+                413: globalThis.MindMapI18n.t('js.limmagine.supera.il.limite.di.25.mb'),
+                502: globalThis.MindMapI18n.t('js.non.riesco.a.scaricare.limmagine.del.nodo.0.controlla.il.link', node.text)
             }
         });
         // This endpoint must return a server image ID, never an arbitrary URL.
         const storedId = typeof saved.imageUri === 'string'
             ? /^\/images\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/.exec(saved.imageUri)?.[1] : null;
-        if (!storedId) throw new Error('Il server ha restituito un riferimento immagine non valido.');
+        if (!storedId) throw new Error(globalThis.MindMapI18n.t('js.il.server.ha.restituito.un.riferimento.immagine.non.valido'));
         const storedImageUri = `/images/${encodeURIComponent(storedId)}`;
         if (getNodeById(node.id) !== node || node.imageUri !== source) return;
         // Only update the image: text and geometry may have changed during the download.
@@ -1660,7 +1665,7 @@ async function storeImageNode(node) {
         // Download failure leaves the original image intact and does not block publication.
         failedEditorRequests.delete(`POST /api/nodes/${node.id}/image`);
         reportEditorError(error);
-        saveImageStatus.textContent = `Immagine non salvata: ${node.text}. Il link originale resta disponibile.`;
+        saveImageStatus.textContent = globalThis.MindMapI18n.t('js.immagine.non.salvata.0.il.link.originale.resta.disponibile', node.text);
     }
 }
 
@@ -1674,8 +1679,8 @@ function queueImageStorage() {
     })().catch(error => { interrupted = true; reportEditorError(error); }).finally(() => {
         imageSavePromise = null;
         if (autosaveStatus && !hasFailedSaves()) autosaveStatus.textContent = imageSaveFailures.size
-            ? 'Alcune immagini restano collegate al sito originale. Disattiva e riattiva il salvataggio per riprovare.'
-            : 'Modifiche salvate.';
+            ? globalThis.MindMapI18n.t('js.alcune.immagini.restano.collegate.al.sito.originale.disattiva.e.r')
+            : globalThis.MindMapI18n.t('js.changes.saved');
         updateImageStorageControl(getNodeById(state.selectedNodeId)?.imageUri);
         if (!interrupted && imageStorageSwitch.checked && nextImageToStore()) queueMicrotask(queueImageStorage);
     });
@@ -1704,7 +1709,7 @@ function renderImageCandidates(node) {
         button.className = 'image-candidate';
         button.dataset.uri = uri;
         button.disabled = usedImages.has(uri);
-        button.setAttribute('aria-label', `Immagine alternativa ${index + 1}${button.disabled ? ', già usata da un altro nodo' : ''}`);
+        button.setAttribute('aria-label', globalThis.MindMapI18n.t('js.immagine.alternativa.0.1', index + 1, button.disabled ? globalThis.MindMapI18n.t('js.gia.usata.da.un.altro.nodo') : ''));
         button.setAttribute('aria-pressed', String(uri === node.imageUri));
         const image = document.createElement('img');
         image.src = uri;
@@ -1713,7 +1718,7 @@ function renderImageCandidates(node) {
         image.decoding = 'async';
         image.addEventListener('error', () => {
             button.disabled = true;
-            button.setAttribute('aria-label', `Immagine alternativa ${index + 1} non disponibile`);
+            button.setAttribute('aria-label', globalThis.MindMapI18n.t('js.immagine.alternativa.0.non.disponibile', index + 1));
         }, { once: true });
         button.appendChild(image);
         button.addEventListener('click', () => {
@@ -1739,7 +1744,7 @@ function renderImageCandidates(node) {
 }
 
 function applyFormToNode(node) {
-    node.text = normalizeNodeText(textInput.value) || "Nodo";
+    node.text = normalizeNodeText(textInput.value) || globalThis.MindMapI18n.t('js.nodo');
     node.description = normalizeNodeText(descriptionInput.value || "").slice(0, 280);
     hintInputs.forEach((input, index) => { node[hintFields[index]] = sanitizePlainText(input.value || "").trim().slice(0, 280); });
     node.emoji = normalizeNodeEmoji(nodeEmojiInput?.value || "");
@@ -1926,7 +1931,7 @@ async function normalizeExportImageHref(href) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error('Non riesco a preparare l’immagine salvata per l’esportazione.'));
+            reader.onerror = () => reject(new Error(globalThis.MindMapI18n.t('js.non.riesco.a.preparare.limmagine.salvata.per.lesportazione')));
             reader.readAsDataURL(blob);
         });
     }
@@ -2068,11 +2073,11 @@ async function reorderMap() {
 autoLayoutBtn.addEventListener("click", () => reorderMap().catch(reportEditorError));
 
 function reportEditorError(error) {
-    const message = error.message || "Operazione non riuscita. Riprova.";
+    const message = error.message || globalThis.MindMapI18n.t('js.operazione.non.riuscita.riprova');
     const errorBox = document.getElementById("editor-request-error");
     errorBox.textContent = message;
     errorBox.hidden = false;
-    if (autosaveStatus) autosaveStatus.textContent = "Operazione non completata.";
+    if (autosaveStatus) autosaveStatus.textContent = globalThis.MindMapI18n.t('js.operazione.non.completata');
 }
 
 function editorRequest(url, options = {}, format = "json", settings = {}) {
@@ -2089,11 +2094,11 @@ async function sendEditorRequest(url, options = {}, format = "json", settings = 
             ...settings,
             format,
             messages: {
-                403: "Non hai il permesso di completare questa operazione.",
-                404: "La mappa o il nodo non è più disponibile.",
-                409: "Questa immagine è già usata da un altro nodo. Scegli un’altra alternativa e riprova il salvataggio.",
-                413: "Il contenuto inviato è troppo grande.",
-                429: "Troppe richieste. Attendi qualche istante e riprova.",
+                403: globalThis.MindMapI18n.t('js.non.hai.il.permesso.di.completare.questa.operazione'),
+                404: globalThis.MindMapI18n.t('js.la.mappa.o.il.nodo.non.e.piu.disponibile'),
+                409: globalThis.MindMapI18n.t('js.questa.immagine.e.gia.usata.da.un.altro.nodo.scegli.unaltra.alter'),
+                413: globalThis.MindMapI18n.t('js.il.contenuto.inviato.e.troppo.grande'),
+                429: globalThis.MindMapI18n.t('js.too.many.requests'),
                 ...settings.messages
             }
         });
@@ -2111,7 +2116,7 @@ async function sendEditorRequest(url, options = {}, format = "json", settings = 
 
 function saveMapBackground() {
     const color = state.map.backgroundColor || "#fafbfd";
-    if (autosaveStatus) autosaveStatus.textContent = "Salvataggio in corso...";
+    if (autosaveStatus) autosaveStatus.textContent = globalThis.MindMapI18n.t('js.salvataggio.in.corso');
     backgroundSavePromise = backgroundSavePromise.then(async () => {
         await editorRequest(`/api/maps/${state.map.id}/background`, {
             method: "PUT",
@@ -2119,7 +2124,7 @@ function saveMapBackground() {
             body: JSON.stringify({ backgroundColor: color })
         });
         if (autosaveStatus) autosaveStatus.textContent = failedEditorRequests.size
-        ? "Restano operazioni non completate. Controlla il messaggio di errore." : "Modifiche salvate.";
+        ? globalThis.MindMapI18n.t('js.restano.operazioni.non.completate.controlla.il.messaggio.di.error') : globalThis.MindMapI18n.t('js.changes.saved');
     }).catch(reportEditorError);
     return backgroundSavePromise;
 }
@@ -2145,15 +2150,15 @@ async function createNode(payload) {
 }
 
 async function saveNode(node) {
-    if (autosaveStatus) autosaveStatus.textContent = "Salvataggio in corso...";
+    if (autosaveStatus) autosaveStatus.textContent = globalThis.MindMapI18n.t('js.salvataggio.in.corso');
     await editorRequest(`/api/nodes/${node.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(node)
     });
     if (autosaveStatus) autosaveStatus.textContent = failedEditorRequests.size
-        ? "Restano operazioni non completate. Controlla il messaggio di errore." : state.pendingAutosaves.size || state.autosaveCount > 1
-            ? "Altre modifiche in attesa di salvataggio..." : "Modifiche salvate.";
+        ? globalThis.MindMapI18n.t('js.restano.operazioni.non.completate.controlla.il.messaggio.di.error') : state.pendingAutosaves.size || state.autosaveCount > 1
+            ? globalThis.MindMapI18n.t('js.changes.waiting') : globalThis.MindMapI18n.t('js.changes.saved');
     if (/^https?:\/\//i.test(node.imageUri || "")) queueMicrotask(queueImageStorage);
 }
 
@@ -2171,7 +2176,7 @@ function queueAutoSubmitSelectedNode(field = null) {
 }
 
 function scheduleAutosave(node) {
-    if (autosaveStatus) autosaveStatus.textContent = "Modifiche non ancora salvate...";
+    if (autosaveStatus) autosaveStatus.textContent = globalThis.MindMapI18n.t('js.modifiche.non.ancora.salvate');
     const previous = state.pendingAutosaves.get(node.id);
     if (previous) clearTimeout(previous.timer);
     const pending = { nodeId: node.id, timer: null };
@@ -2257,7 +2262,7 @@ async function saveBeforeLeaving(proceed) {
     // Commit controls whose change event is dispatched on blur before locking the editor.
     focused?.blur();
     workspace.inert = true;
-    showLoading('Sto salvando le ultime modifiche…');
+    showLoading(globalThis.MindMapI18n.t('js.sto.salvando.le.ultime.modifiche'));
     try {
         if (editingBackground) {
             editingBackground = false;
@@ -2265,7 +2270,7 @@ async function saveBeforeLeaving(proceed) {
         }
         await waitForEditorSaves();
         // Background saves report errors without rejecting their queue promise.
-        if (hasFailedSaves()) throw new Error('Ci sono modifiche non salvate. Controlla il messaggio di errore e riprova prima di continuare.');
+        if (hasFailedSaves()) throw new Error(globalThis.MindMapI18n.t('js.ci.sono.modifiche.non.salvate.controlla.il.messaggio.di.errore.e'));
         allowEditorUnload = true;
         await proceed();
     } catch (error) {
@@ -2287,7 +2292,7 @@ for (const form of document.querySelectorAll('.editor-page form')) {
     });
 }
 
-document.querySelector('.back-link')?.addEventListener('click', event => {
+for (const link of document.querySelectorAll('.back-link, .language-link')) link.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const href = event.currentTarget.href;
@@ -2321,15 +2326,15 @@ async function updateMapTitle(title) {
 }
 
 function refreshMapTitle() {
-    const normalizedTitle = (state.map.title || "").trim() || "Nuova mappa";
+    const normalizedTitle = (state.map.title || "").trim() || globalThis.MindMapI18n.t('js.nuova.mappa');
     if (mapTitle) mapTitle.textContent = normalizedTitle;
     document.title = normalizedTitle;
 }
 
 async function renameMap() {
     const value = await openDialog({
-        title: "Rinomina mappa",
-        message: "Inserisci il nuovo titolo della mappa.",
+        title: globalThis.MindMapI18n.t('js.rinomina.mappa'),
+        message: globalThis.MindMapI18n.t('js.inserisci.il.nuovo.titolo.della.mappa'),
         mode: "prompt",
         value: state.map.title || ""
     });
@@ -2462,8 +2467,8 @@ async function addChildNode(parentId) {
     pushUndoSnapshot();
     const node = await createNode({
         parentId: parent.id,
-        text: "Nuovo nodo",
-        description: "Breve descrizione del nodo.",
+        text: globalThis.MindMapI18n.t('js.nuovo.nodo'),
+        description: globalThis.MindMapI18n.t('js.breve.descrizione.del.nodo'),
         emoji: null,
         branchText: null,
         x: parent.x + 220,
@@ -2526,15 +2531,15 @@ async function deleteNodeWithChecks(nodeId) {
     const rootCount = state.map.nodes.filter(n => n.parentId == null).length;
     if (node.parentId == null && rootCount === 1) {
         await openDialog({
-            title: "Operazione non disponibile",
-            message: "La mappa deve avere almeno un nodo principale.",
+            title: globalThis.MindMapI18n.t('js.operazione.non.disponibile'),
+            message: globalThis.MindMapI18n.t('js.la.mappa.deve.avere.almeno.un.nodo.principale'),
             mode: "alert"
         });
         return;
     }
     const shouldDelete = await openDialog({
-        title: "Eliminare nodo",
-        message: "Eliminare questo nodo e tutti i suoi rami collegati?",
+        title: globalThis.MindMapI18n.t('js.eliminare.nodo'),
+        message: globalThis.MindMapI18n.t('js.eliminare.questo.nodo.e.tutti.i.suoi.rami.collegati'),
         mode: "confirm"
     });
     if (!shouldDelete) return;
@@ -2558,8 +2563,8 @@ async function quickEditBranchText(nodeId) {
     const node = getNodeById(nodeId);
     if (!node) return;
     const value = await openDialog({
-        title: "Testo del ramo",
-        message: "Inserisci il testo da mostrare sul collegamento.",
+        title: globalThis.MindMapI18n.t('js.testo.del.ramo'),
+        message: globalThis.MindMapI18n.t('js.inserisci.il.testo.da.mostrare.sul.collegamento'),
         mode: "prompt",
         value: node.branchText || ""
     });
@@ -2575,8 +2580,8 @@ async function quickEditEmoji(nodeId) {
     const node = getNodeById(nodeId);
     if (!node) return;
     const value = await openDialog({
-        title: "Emoji del nodo",
-        message: "Inserisci una emoji da associare al nodo.",
+        title: globalThis.MindMapI18n.t('js.emoji.del.nodo'),
+        message: globalThis.MindMapI18n.t('js.inserisci.una.emoji.da.associare.al.nodo'),
         mode: "prompt",
         value: node.emoji || ""
     });
@@ -2596,7 +2601,7 @@ async function quickEditEmoji(nodeId) {
 function slugify(value) {
     return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "") || "mappa";
+        .replace(/(^-|-$)/g, "") || globalThis.MindMapI18n.t('js.mappa');
 }
 
 function isInteractiveTarget(target) {
@@ -2667,7 +2672,7 @@ document.getElementById('export-map-btn')?.addEventListener('click', () => {
     void saveBeforeLeaving(async () => {
         try {
             const blob = await globalThis.MindMapHttp.request(`/api/maps/${state.map.id}/export/zip`, {}, {
-                format: 'zip', serverMessages: true, httpErrorMessage: 'Non riesco a esportare la mappa. Riprova.'
+                format: 'zip', serverMessages: true, httpErrorMessage: globalThis.MindMapI18n.t('js.non.riesco.a.esportare.la.mappa.riprova')
             });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');

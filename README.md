@@ -150,6 +150,12 @@ Per esportare un’immagine della mappa, il browser invia l'SVG corrente al back
 
 L’esportazione accetta SVG fino a **25 MB** e immagini finali fino a **40 milioni di pixel**, con massimo **16384 pixel per lato**. Script e definizioni XML esterne sono bloccati; le immagini remote vengono scaricate solo da indirizzi pubblici e normalizzate prima del rendering.
 
+## Lingue dell’interfaccia
+
+L’applicazione supporta **italiano e inglese**. Usa i collegamenti *Italiano* e *English* in alto alla pagina; la scelta viene conservata nel cookie `mindmaps-language` per un anno. L’italiano è la lingua predefinita. Puoi cambiare lingua anche aggiungendo `?lang=it` o `?lang=en` all’indirizzo della pagina.
+
+I cataloghi UTF-8 sono `src/main/resources/messages.properties` (italiano e fallback) e `messages_en.properties` (inglese). I template usano le espressioni Thymeleaf `#{chiave}`, il backend `Messages.text(...)` e il JavaScript `MindMapI18n.t(...)`. I testi dei nodi e le mappe già salvate restano invariati; la generazione AI di nuove mappe usa la lingua scelta, mentre la trascrizione da foto conserva quella della fotografia. Nell’editor, il cambio lingua attende il salvataggio delle modifiche.
+
 ## Endpoint principali
 
 Le pagine usano Thymeleaf e l’editor comunica con le API interne. Gli endpoint di gestione richiedono l’autenticazione. Form e richieste JavaScript che modificano dati inviano il token CSRF di sessione, anche nei giochi pubblici. Dopo un aggiornamento dell’applicazione, ricarica le pagine già aperte prima di inviare modifiche.

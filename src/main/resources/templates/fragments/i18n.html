@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="it">
+<head>
+    <th:block th:fragment="scripts">
+        <script th:inline="javascript">globalThis.mindMapMessages = /*[[${clientMessages}]]*/ {};</script>
+        <script th:src="@{/js/i18n.js}"></script>
+    </th:block>
+</head>
+<body>
+<nav th:fragment="languages" class="language-switch" th:attr="aria-label=#{language.choose}">
+    <a class="language-link" th:href="${italianLanguageUrl}" lang="it" hreflang="it"
+       th:attr="aria-current=${interfaceLanguage == 'it' ? 'true' : null}">Italiano</a>
+    <a class="language-link" th:href="${englishLanguageUrl}" lang="en" hreflang="en"
+       th:attr="aria-current=${interfaceLanguage == 'en' ? 'true' : null}">English</a>
+</nav>
+</body>
+</html>

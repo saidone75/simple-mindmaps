@@ -70,7 +70,7 @@ function getNodeDisplayLines(node, maxLineLength) {
         nodeTextLines.set(node, cached);
     }
     if (cached.lines.has(maxLineLength)) return cached.lines.get(maxLineLength);
-    const title = normalizeNodeText(node.text) || "Nodo";
+    const title = normalizeNodeText(node.text) || globalThis.MindMapI18n.t('js.nodo');
     const description = normalizeNodeText(node.description);
     const titleLines = wrapTextByWords(title, maxLineLength).map(line => ({ text: line, isDescription: false }));
     const descriptionLines = description

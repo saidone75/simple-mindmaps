@@ -70,6 +70,7 @@ public class OpenAiMapGenerationService implements MapGenerationService {
                 "testoDiRiferimento", StringUtils.hasText(request.getReferenceText()) ? request.getReferenceText() : ""
         )).toString();
 
-        return client.generateMindMap(systemPrompt, userPrompt);
+        return client.generateMindMap(String.format("%s%n%n%s", systemPrompt,
+                org.saidone.mindmaps.i18n.Messages.text("generation.language")), userPrompt);
     }
 }

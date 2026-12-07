@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.security;
 
+import org.saidone.mindmaps.i18n.Messages;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -41,7 +42,7 @@ public class UserService {
         val normalizedUsername = normalizeUsername(username);
         validatePassword(rawPassword);
         if (appUserRepository.existsByUsernameIgnoreCase(normalizedUsername)) {
-            throw new IllegalArgumentException("Username già esistente");
+            throw new IllegalArgumentException(Messages.text("backend.username.gia.esistente"));
         }
 
         val user = new AppUser();
@@ -55,14 +56,14 @@ public class UserService {
     public void changePassword(String currentPassword, String newPassword, String confirmation) {
         val user = currentUserService.getCurrentUser();
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
-            throw new IllegalArgumentException("La password attuale non è corretta.");
+            throw new IllegalArgumentException(Messages.text("backend.la.password.attuale.non.e.corretta"));
         }
         validatePassword(newPassword);
         if (!newPassword.equals(confirmation)) {
-            throw new IllegalArgumentException("La conferma non corrisponde alla nuova password.");
+            throw new IllegalArgumentException(Messages.text("backend.la.conferma.non.corrisponde.alla.nuova.password"));
         }
         if (passwordEncoder.matches(newPassword, user.getPassword())) {
-            throw new IllegalArgumentException("Scegli una password diversa da quella attuale.");
+            throw new IllegalArgumentException(Messages.text("backend.scegli.una.password.diversa.da.quella.attuale"));
         }
         user.setSessionVersion(user.getSessionVersion() + 1);
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -97,7 +98,7 @@ public class UserService {
         val user = managedTarget(id, actor);
         if (user.getRole() == AppUser.Role.ADMIN && !enabled
                 && appUserRepository.countByRoleAndEnabledTrue(AppUser.Role.ADMIN) <= 1) {
-            throw new IllegalArgumentException("Non puoi bloccare l’ultimo amministratore.");
+            throw new IllegalArgumentException(Messages.text("backend.non.puoi.bloccare.lultimo.amministratore"));
         }
         if (user.isEnabled() != enabled) user.setSessionVersion(user.getSessionVersion() + 1);
         user.setEnabled(enabled);
@@ -120,10 +121,10 @@ public class UserService {
     public void deleteUser(Long id, String confirmation) {
         val actor = currentUserService.requireManager();
         val user = managedTarget(id, actor);
-        if (!user.getUsername().equals(confirmation)) throw new IllegalArgumentException("Conferma la cancellazione scrivendo il nome utente.");
+        if (!user.getUsername().equals(confirmation)) throw new IllegalArgumentException(Messages.text("backend.conferma.la.cancellazione.scrivendo.il.nome.utente"));
         if (user.getRole() == AppUser.Role.ADMIN && user.isEnabled()
                 && appUserRepository.countByRoleAndEnabledTrue(AppUser.Role.ADMIN) <= 1) {
-            throw new IllegalArgumentException("Non puoi cancellare l’ultimo amministratore.");
+            throw new IllegalArgumentException(Messages.text("backend.non.puoi.cancellare.lultimo.amministratore"));
         }
         for (val map : maps.findByOwnerUsernameIgnoreCaseOrderByUpdatedAtDesc(user.getUsername())) {
             nodes.deleteByMapId(map.getId());
@@ -133,34 +134,34 @@ public class UserService {
     }
 
     private AppUser managedTarget(Long id, AppUser actor) {
-        if (actor.getId().equals(id)) throw new IllegalArgumentException("Usa il cambio password personale; le operazioni amministrative sono riservate agli altri utenti.");
-        val user = appUserRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Utente non trovato."));
+        if (actor.getId().equals(id)) throw new IllegalArgumentException(Messages.text("backend.usa.il.cambio.password.personale.le.operazioni.amministrative.son"));
+        val user = appUserRepository.findById(id).orElseThrow(() -> new IllegalArgumentException(Messages.text("backend.utente.non.trovato2")));
         if (actor.getRole() == AppUser.Role.CO_ADMIN && user.getRole() == AppUser.Role.ADMIN) {
-            throw new IllegalArgumentException("Un co-amministratore non può modificare un amministratore.");
+            throw new IllegalArgumentException(Messages.text("backend.un.co.amministratore.non.puo.modificare.un.amministratore"));
         }
         return user;
     }
 
     private String normalizeUsername(String username) {
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Username obbligatorio");
+            throw new IllegalArgumentException(Messages.text("backend.username.obbligatorio"));
         }
         val normalized = username.trim().toLowerCase(java.util.Locale.ROOT);
         if (normalized.length() < 3 || normalized.length() > 80) {
-            throw new IllegalArgumentException("Lo username deve contenere tra 3 e 80 caratteri");
+            throw new IllegalArgumentException(Messages.text("backend.username.length"));
         }
         if (!normalized.matches("[a-z0-9._@-]+")) {
-            throw new IllegalArgumentException("Lo username contiene caratteri non validi");
+            throw new IllegalArgumentException(Messages.text("backend.lo.username.contiene.caratteri.non.validi"));
         }
         return normalized;
     }
 
     private void validatePassword(String rawPassword) {
         if (rawPassword != null && rawPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("La password è troppo lunga (massimo 72 byte UTF-8).");
+            throw new IllegalArgumentException(Messages.text("backend.la.password.e.troppo.lunga.massimo.72.byte.utf.8"));
         }
         if (rawPassword == null || rawPassword.length() < 8) {
-            throw new IllegalArgumentException("La password deve contenere almeno 8 caratteri");
+            throw new IllegalArgumentException(Messages.text("backend.la.password.deve.contenere.almeno.8.caratteri"));
         }
     }
 }

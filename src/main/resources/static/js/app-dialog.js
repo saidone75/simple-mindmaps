@@ -30,9 +30,9 @@
             return Promise.resolve(mode === "alert" ? true : dismissResult);
         }
         return new Promise(resolve => {
-            appDialogTitle.textContent = title || "Conferma";
+            appDialogTitle.textContent = title || globalThis.MindMapI18n.t('js.conferma');
             appDialogMessage.textContent = message || "";
-            appDialogConfirm.textContent = mode === "alert" ? "Ok" : "Conferma";
+            appDialogConfirm.textContent = mode === "alert" ? "Ok" : globalThis.MindMapI18n.t('js.conferma');
             if (appDialogCancel) {
                 appDialogCancel.classList.toggle("hidden", mode === "alert");
             }

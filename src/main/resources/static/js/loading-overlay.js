@@ -22,7 +22,8 @@
         if (!el) {
             el = document.createElement('div');
             el.id = 'loading-overlay';
-            el.innerHTML = '<div class="loading-icon" aria-hidden="true">🐇</div><div class="loading-status"><p></p><progress class="loading-progress" data-loading-progress aria-label="Preparazione della mappa" hidden></progress><small data-loading-detail aria-live="off"></small></div>';
+            el.innerHTML = '<div class="loading-icon" aria-hidden="true">🐇</div><div class="loading-status"><p></p><progress class="loading-progress" data-loading-progress aria-label="" hidden></progress><small data-loading-detail aria-live="off"></small></div>';
+            el.querySelector('progress').setAttribute('aria-label', globalThis.MindMapI18n.t('js.preparing.map'));
             document.body.appendChild(el);
         }
         return el;
@@ -31,7 +32,7 @@
     function updateLoading(msg, detail = '', progressState = null) {
         const el = loadingOverlay();
         const message = el.querySelector('p');
-        if (message.textContent !== msg) message.textContent = msg || 'Caricamento…';
+        if (message.textContent !== msg) message.textContent = msg || globalThis.MindMapI18n.t('js.caricamento2');
         const bar = el.querySelector('[data-loading-progress]');
         if (bar) {
             bar.hidden = progressState === null;
@@ -40,7 +41,7 @@
                 const completed = Math.max(0, Math.min(total, Number(progressState.completedNodes) || 0));
                 bar.max = total;
                 bar.value = completed;
-                bar.setAttribute('aria-valuetext', `${completed} nodi preparati su ${total}`);
+                bar.setAttribute('aria-valuetext', globalThis.MindMapI18n.t('js.0.nodi.preparati.su.1', completed, total));
             } else {
                 bar.removeAttribute('value');
                 bar.removeAttribute('aria-valuetext');

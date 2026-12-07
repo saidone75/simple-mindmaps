@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.controller;
 
+import org.saidone.mindmaps.i18n.Messages;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
@@ -123,7 +124,7 @@ public class MindMapPageController {
     public String openGeneratedMap(@PathVariable UUID taskId, Principal principal, RedirectAttributes attributes) {
         val progress = mapGenerationTasks.get(taskId, principal.getName());
         if (progress.status() != MapGenerationTaskService.Status.COMPLETED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "La mappa non è ancora pronta.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.text("backend.la.mappa.non.e.ancora.pronta"));
         }
         attributes.addFlashAttribute("autoLayoutOnOpen", true);
         return "redirect:/maps/" + progress.mapId();
@@ -143,7 +144,7 @@ public class MindMapPageController {
                                    RedirectAttributes attributes) {
         try {
             mindMapService.updatePrizes(id, prizes);
-            attributes.addFlashAttribute("publicationMessage", "Titoli premio salvati. Aggiorna il gioco pubblicato per condividerli.");
+            attributes.addFlashAttribute("publicationMessage", Messages.text("backend.titoli.premio.salvati.aggiorna.il.gioco.pubblicato.per.condivider"));
         } catch (IllegalArgumentException ex) {
             attributes.addFlashAttribute("publicationMessage", ex.getMessage());
         }
@@ -154,7 +155,7 @@ public class MindMapPageController {
     public String publish(@PathVariable Long id, RedirectAttributes attributes) {
         try {
             mapGameService.publish(id);
-            attributes.addFlashAttribute("publicationMessage", "Gioco pubblicato. Puoi condividere il link pubblico.");
+            attributes.addFlashAttribute("publicationMessage", Messages.text("backend.gioco.pubblicato.puoi.condividere.il.link.pubblico"));
         } catch (IllegalArgumentException ex) {
             attributes.addFlashAttribute("publicationMessage", ex.getMessage());
         }
@@ -170,14 +171,14 @@ public class MindMapPageController {
     @PostMapping("/{id}/clone")
     public String clone(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         val clonedMap = mindMapService.cloneMap(id);
-        redirectAttributes.addFlashAttribute("message", "Mappa clonata.");
+        redirectAttributes.addFlashAttribute("message", Messages.text("backend.mappa.clonata"));
         return String.format("redirect:/maps/%s", clonedMap.getId());
     }
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         mindMapService.deleteMap(id);
-        redirectAttributes.addFlashAttribute("message", "Mappa eliminata.");
+        redirectAttributes.addFlashAttribute("message", Messages.text("backend.mappa.eliminata"));
         return "redirect:/maps";
     }
 }
