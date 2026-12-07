@@ -235,8 +235,29 @@ function buildDepthMap(nodes, byId = new Map(nodes.map(node => [node.id, node]))
 
 // Intrinsic dimensions are shared by all occurrences of an image, including the game.
 const cropImageDimensions = new Map();
-function cropImageMetrics(uri, box, zoom = 100) {
-    const entry = cropImageDimensions.get(uri);
+const croppedElementDimensions = new WeakMap();
+const MAX_CROP_IMAGE_ENTRIES = 128;
+const MAX_CROP_IMAGE_KEY_BYTES = 8 * 1024 * 1024;
+let cropImageKeyBytes = 0;
+
+function rememberCropImage(uri, entry) {
+    cropImageDimensions.set(uri, entry);
+    cropImageKeyBytes += uri.length * 2;
+    // Keep at least the current image, even for a large data URI.
+    while (cropImageDimensions.size > 1 && (cropImageDimensions.size > MAX_CROP_IMAGE_ENTRIES
+            || cropImageKeyBytes > MAX_CROP_IMAGE_KEY_BYTES)) {
+        const oldest = cropImageDimensions.keys().next().value;
+        cropImageDimensions.delete(oldest);
+        cropImageKeyBytes -= oldest.length * 2;
+    }
+}
+
+function cropImageMetrics(uri, box, element, zoom = 100) {
+    const entry = croppedElementDimensions.get(element) || cropImageDimensions.get(uri);
+    return cropMetricsForDimensions(entry, box, zoom);
+}
+
+function cropMetricsForDimensions(entry, box, zoom) {
     if (!entry?.width || !entry?.height) return null;
     const scale = Math.max(box.width / entry.width, box.height / entry.height) * Math.max(100, Math.min(400, zoom ?? 100)) / 100;
     return { width: entry.width * scale, height: entry.height * scale,
@@ -251,12 +272,14 @@ function positionCroppedImage(element, node, box, uri = node.imageUri) {
             source.onload = () => resolve({ width: source.naturalWidth, height: source.naturalHeight });
             source.onerror = () => resolve(null);
         }) };
-        cropImageDimensions.set(uri, entry);
+        rememberCropImage(uri, entry);
         source.src = uri;
         void entry.ready.then(size => { if (size) Object.assign(entry, size); });
     }
+    croppedElementDimensions.set(element, entry);
     const apply = () => {
-        const metrics = cropImageMetrics(uri, box, node.imageZoom);
+        // A pending load must still update its element if the cache evicts it.
+        const metrics = cropMetricsForDimensions(entry, box, node.imageZoom);
         if (!metrics) return;
         const fraction = value => Math.max(0, Math.min(100, value ?? 50)) / 100;
         element.setAttribute('x', box.x - metrics.overflowX * fraction(node.imagePositionX));

@@ -148,6 +148,8 @@ Usa *Esporta* nell’editor per scaricare la mappa e le immagini locali in un fi
 
 Per esportare un’immagine della mappa, il browser invia l'SVG corrente al backend, che produce il file PNG o PDF scaricabile. Il PDF supporta A4 e A3.
 
+L’esportazione accetta SVG fino a **25 MB** e immagini finali fino a **40 milioni di pixel**, con massimo **16384 pixel per lato**. Script e definizioni XML esterne sono bloccati; le immagini remote vengono scaricate solo da indirizzi pubblici e normalizzate prima del rendering.
+
 ## Endpoint principali
 
 Le pagine usano Thymeleaf e l’editor comunica con le API interne. Gli endpoint di gestione richiedono l’autenticazione. Form e richieste JavaScript che modificano dati inviano il token CSRF di sessione, anche nei giochi pubblici. Dopo un aggiornamento dell’applicazione, ricarica le pagine già aperte prima di inviare modifiche.

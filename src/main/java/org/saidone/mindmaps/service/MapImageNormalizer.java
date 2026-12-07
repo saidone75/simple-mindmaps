@@ -194,10 +194,10 @@ public class MapImageNormalizer {
         attribute(screen, "logicalScreenWidth", targetWidth);
         attribute(screen, "logicalScreenHeight", targetHeight);
         val writer = ImageIO.getImageWritersByFormatName("gif").next();
-        val streamMetadata = writer.getDefaultStreamMetadata(null);
-        streamMetadata.setFromTree("javax_imageio_gif_stream_1.0", streamTree);
-        long pixels = 0;
         try (val bytes = new ByteArrayOutputStream(); val output = new MemoryCacheImageOutputStream(bytes)) {
+            val streamMetadata = writer.getDefaultStreamMetadata(null);
+            streamMetadata.setFromTree("javax_imageio_gif_stream_1.0", streamTree);
+            long pixels = 0;
             writer.setOutput(output);
             writer.prepareWriteSequence(streamMetadata);
             for (int i = 0; i < count; i++) {

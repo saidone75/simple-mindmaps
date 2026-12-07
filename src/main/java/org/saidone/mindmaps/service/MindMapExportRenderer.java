@@ -24,6 +24,8 @@ import org.apache.batik.transcoder.TranscoderException;
 import org.apache.batik.transcoder.TranscoderInput;
 import org.apache.batik.transcoder.TranscoderOutput;
 import org.apache.batik.transcoder.image.PNGTranscoder;
+import org.apache.batik.bridge.*;
+import org.apache.batik.util.ParsedURL;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -33,6 +35,7 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -44,6 +47,12 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE;
 import java.util.regex.Pattern;
 
 @Slf4j
@@ -56,8 +65,15 @@ public class MindMapExportRenderer {
     private static final Pattern CSS_VARIABLE_DECLARATION_PATTERN = Pattern.compile("(?<![A-Za-z0-9_-])--([A-Za-z0-9_-]++)\\s*+:([^;]++);");
 
     private final Map<String, String> exportCssVariables;
+    private final ImageDownloadService downloads;
+    private final MapImageNormalizer normalizer;
+    private static final int MAX_SVG_BYTES = 25 * 1024 * 1024;
+    private static final long MAX_EXPORT_PIXELS = 40_000_000;
+    private static final int MAX_EXPORT_SIDE = 16_384;
 
-    public MindMapExportRenderer() {
+    public MindMapExportRenderer(ImageDownloadService downloads, MapImageNormalizer normalizer) {
+        this.downloads = downloads;
+        this.normalizer = normalizer;
         this.exportCssVariables = loadCssVariables();
     }
 
@@ -66,14 +82,113 @@ public class MindMapExportRenderer {
             throw new IllegalArgumentException("SVG payload is required for PNG export");
         }
 
+        if (svg.length() > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "L’esportazione SVG supera il limite di 25 MB.");
         val exportSafeSvg = replaceCssVariables(svg);
+        val document = parseExportSvg(exportSafeSvg);
+        val allowedImages = prepareExportImages(document);
 
         try (val output = new ByteArrayOutputStream()) {
-            val transcoderInput = new TranscoderInput(new ByteArrayInputStream(exportSafeSvg.getBytes(StandardCharsets.UTF_8)));
+            val transcoderInput = new TranscoderInput(document);
             val transcoderOutput = new TranscoderOutput(output);
-            val transcoder = new PNGTranscoder();
+            val transcoder = new PNGTranscoder() {
+                @Override
+                protected void setImageSize(float docWidth, float docHeight) {
+                    super.setImageSize(docWidth, docHeight);
+                    if (!Float.isFinite(width) || !Float.isFinite(height) || width <= 0 || height <= 0
+                            || width > MAX_EXPORT_SIDE || height > MAX_EXPORT_SIDE
+                            || Math.ceil(width) * Math.ceil(height) > MAX_EXPORT_PIXELS) {
+                        throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "La mappa è troppo grande per l’esportazione: massimo 40 milioni di pixel e 16384 pixel per lato.");
+                    }
+                }
+
+                @Override
+                protected UserAgent createUserAgent() {
+                    return new SVGAbstractTranscoderUserAgent() {
+                        @Override
+                        public ScriptSecurity getScriptSecurity(String type, ParsedURL script, ParsedURL doc) {
+                            return new NoLoadScriptSecurity(type);
+                        }
+
+                        @Override
+                        public ExternalResourceSecurity getExternalResourceSecurity(ParsedURL resource, ParsedURL doc) {
+                            if (resource != null && allowedImages.contains(resource.toString())) {
+                                return new EmbededExternalResourceSecurity(resource);
+                            }
+                            return new NoLoadExternalResourceSecurity();
+                        }
+                    };
+                }
+            };
+            transcoder.addTranscodingHint(org.apache.batik.transcoder.SVGAbstractTranscoder.KEY_EXECUTE_ONLOAD, false);
             transcoder.transcode(transcoderInput, transcoderOutput);
             return output.toByteArray();
+        }
+    }
+
+    private Document parseExportSvg(String svg) {
+        try {
+            val bytes = svg.getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "L’esportazione SVG supera il limite di 25 MB.");
+            val factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            val document = factory.newDocumentBuilder().parse(new ByteArrayInputStream(bytes));
+            val root = document.getDocumentElement();
+            if (!"svg".equals(root.getLocalName()) || !"http://www.w3.org/2000/svg".equals(root.getNamespaceURI())
+                    || document.getElementsByTagName("*").getLength() > 20000) {
+                throw new ResponseStatusException(BAD_REQUEST, "Documento SVG non valido o troppo complesso.");
+            }
+            return document;
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new ResponseStatusException(BAD_REQUEST, "Documento SVG non valido o contenente definizioni XML non consentite.", ex);
+        }
+    }
+
+    private Set<String> prepareExportImages(Document document) {
+        val images = document.getElementsByTagNameNS("http://www.w3.org/2000/svg", "image");
+        if (images.getLength() > 1000) throw new ResponseStatusException(BAD_REQUEST, "Troppe immagini nell’esportazione.");
+        val prepared = new HashMap<String, String>();
+        long totalBytes = 0;
+        for (int i = 0; i < images.getLength(); i++) {
+            val image = (org.w3c.dom.Element) images.item(i);
+            val href = image.hasAttribute("href") ? image.getAttribute("href")
+                    : image.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+            if (href.isBlank()) continue;
+            var safe = prepared.get(href);
+            if (safe == null) {
+                val source = exportImageSource(href);
+                val normalized = normalizer.normalize(source);
+                totalBytes += normalized.data().length;
+                if (totalBytes > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "Le immagini esportate superano il limite di 25 MB.");
+                safe = String.format("data:%s;base64,%s", normalized.mediaType(), java.util.Base64.getEncoder().encodeToString(normalized.data()));
+                prepared.put(href, safe);
+            }
+            image.setAttribute("href", safe);
+            image.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", safe);
+        }
+        return new java.util.HashSet<>(prepared.values());
+    }
+
+    private ImageDownloadService.Download exportImageSource(String href) {
+        if (href.startsWith("https://") || href.startsWith("http://")) return downloads.download(href);
+        val separator = href.indexOf(',');
+        if (separator <= 0 || !href.substring(0, separator).matches("data:image/(png|jpeg|gif|webp|svg\\+xml);base64")) {
+            throw new ResponseStatusException(BAD_REQUEST, "Riferimento immagine non consentito nell’esportazione.");
+        }
+        try {
+            return new ImageDownloadService.Download(java.util.Base64.getDecoder().decode(href.substring(separator + 1)),
+                    href.substring(5, separator - 7));
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(BAD_REQUEST, "Immagine incorporata non valida.", ex);
         }
     }
 

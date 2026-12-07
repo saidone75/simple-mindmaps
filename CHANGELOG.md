@@ -7,8 +7,19 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Security
+
+- Esportazioni PNG/PDF con parsing XML protetto da DTD ed entità esterne, script disabilitati e risorse Batik limitate alle immagini preparate dall’applicazione. Le immagini remote passano dal downloader con controlli sugli indirizzi pubblici e dalla normalizzazione; introdotti limiti per payload SVG, complessità, immagini e raster finale.
+- Risposte OpenAI non valide non più riportate integralmente nei log, per evitare di conservare i contenuti trascritti o generati.
+
+### Fixed
+
+- Cache delle dimensioni delle immagini nel browser limitata per numero di voci e spazio occupato dagli indirizzi, mantenendo corretti i caricamenti ancora in corso; riferimenti ai salvataggi immagine falliti rimossi quando il nodo cambia immagine o viene eliminato.
+- Writer GIF rilasciato anche se la preparazione dei metadati dell’animazione fallisce.
+
 ### Added
 
+- **Creazione di mappe da foto** tramite il pulsante *Crea mappa da foto* in *Avvio rapido*, per gli utenti con AI abilitata. Trascrizione con OpenAI di testi e collegamenti visibili, elaborazione in background con avanzamento e apertura nell’editor. Supportati JPEG, PNG e WebP, con limite predefinito configurabile di 20 MB.
 - Gestione utenti nelle preferenze per amministratori e co-amministratori: creazione, elenco, blocco, cancellazione con conferma, reset password e nomina co-amministratori. Ruolo amministratore dell’account iniziale garantito a ogni avvio; protezione del proprio account e dell’ultimo amministratore attivo.
 - Abilitazione AI per utente, modificabile solo dagli amministratori: card nascosta e generazione rifiutata lato server quando disabilitata.
 

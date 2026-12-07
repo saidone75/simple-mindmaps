@@ -118,7 +118,7 @@ const imageUrlInput = document.getElementById("node-image-url");
 const imageUploadInput = document.getElementById("node-image-upload");
 const imagePreview = document.getElementById("node-image-preview");
 const imageStorageSwitch = document.getElementById("store-images-switch");
-const imageSaveFailures = new Set();
+const imageSaveFailures = new Map();
 let imagePolicyPromise = Promise.resolve();
 const saveImageStatus = document.getElementById("save-image-status");
 const imageAlternatives = document.getElementById("node-image-alternatives");
@@ -898,7 +898,7 @@ function renderNodeImage(group, node, width) {
             && imageEditorOverlay.classList.contains('visible');
         if (event.pointerType === 'touch' && !editingThisImage) { startCanvasPan(event); return; }
         if (!canStartPointerInteraction(event)) return;
-        const metrics = cropImageMetrics(node.imageUri, { width: imageWidth, height: imageHeight }, node.imageZoom);
+        const metrics = cropImageMetrics(node.imageUri, { width: imageWidth, height: imageHeight }, image, node.imageZoom);
         if (!metrics || (metrics.overflowX < .01 && metrics.overflowY < .01)) {
             if (event.pointerType === 'touch') startCanvasPan(event);
             return;
@@ -1595,8 +1595,12 @@ function updateImageStorageControl(uri) {
 }
 
 function nextImageToStore() {
+    const nodes = new Map(state.map.nodes.map(node => [node.id, node]));
+    for (const [id, source] of imageSaveFailures) {
+        if (nodes.get(id)?.imageUri !== source) imageSaveFailures.delete(id);
+    }
     return state.map.nodes.find(node => /^https?:\/\//i.test(node.imageUri || '')
-        && !imageSaveFailures.has(`${node.id}:${node.imageUri}`));
+        && imageSaveFailures.get(node.id) !== node.imageUri);
 }
 
 async function storeNextImage() {
@@ -1652,7 +1656,7 @@ async function storeImageNode(node) {
         // This follows any autosaves queued during the download, preserving the internal reference.
         await runAutosave(node);
     } catch (error) {
-        imageSaveFailures.add(`${node.id}:${source}`);
+        imageSaveFailures.set(node.id, source);
         // Download failure leaves the original image intact and does not block publication.
         failedEditorRequests.delete(`POST /api/nodes/${node.id}/image`);
         reportEditorError(error);
