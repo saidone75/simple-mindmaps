@@ -71,7 +71,7 @@ public class I18nConfig implements WebMvcConfigurer {
     }
 
     private static Locale supportedLocale(String value) {
-        if (!"it".equals(value) && !"en".equals(value)) throw new IllegalArgumentException("Unsupported language");
+        if (!Messages.isSupported(value)) throw new IllegalArgumentException("Unsupported language");
         return Locale.forLanguageTag(value);
     }
 }
