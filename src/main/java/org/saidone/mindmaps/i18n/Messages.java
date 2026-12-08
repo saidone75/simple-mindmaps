@@ -24,8 +24,10 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.Set;
 
 public final class Messages {
+    private static final Set<String> SUPPORTED_LANGUAGES = Set.of("it", "en", "la");
     private static final ResourceBundle.Control CONTROL = ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_DEFAULT);
     private Messages() {}
 
@@ -37,7 +39,12 @@ public final class Messages {
 
     public static Locale locale() {
         if (LocaleContextHolder.getLocaleContext() == null) return Locale.ITALIAN;
-        return "en".equals(LocaleContextHolder.getLocale().getLanguage()) ? Locale.ENGLISH : Locale.ITALIAN;
+        val language = LocaleContextHolder.getLocale().getLanguage();
+        return isSupported(language) ? Locale.forLanguageTag(language) : Locale.ITALIAN;
+    }
+
+    static boolean isSupported(String language) {
+        return language != null && SUPPORTED_LANGUAGES.contains(language);
     }
 
     public static Map<String, String> clientMessages() {
