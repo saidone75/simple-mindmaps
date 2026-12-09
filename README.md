@@ -8,7 +8,7 @@ Un'applicazione per creare mappe mentali e trasformarle in giochi divertenti.
 [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=saidone75_alice-s-simple-mind-maps&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=saidone75_alice-s-simple-mind-maps)
 [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=saidone75_alice-s-simple-mind-maps&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=saidone75_alice-s-simple-mind-maps)
 
-Versione: **0.3.3**. Le novità sono raccolte nel [changelog](CHANGELOG.md).
+Versione in sviluppo: **0.3.4-SNAPSHOT**. Le novità sono raccolte nel [changelog](CHANGELOG.md).
 
 ## Funzionalità
 
@@ -33,7 +33,7 @@ Versione: **0.3.3**. Le novità sono raccolte nel [changelog](CHANGELOG.md).
 - Un browser moderno.
 - Connessione a Internet al primo avvio per scaricare il modello di embedding e le librerie native richieste da DJL/PyTorch. La generazione AI e la ricerca Wikimedia richiedono inoltre accesso ai rispettivi servizi.
 
-Lo stack comprende **Spring Boot 4.1.2**, Spring Security, Spring Data JPA, Thymeleaf, SQLite e JavaScript senza framework frontend.
+Lo stack comprende **Spring Boot 4.2.0**, Spring Security, Spring Data JPA, Thymeleaf, SQLite e JavaScript senza framework frontend.
 
 I virtual thread sono abilitati in `application.yml` tramite `spring.threads.virtual.enabled`. Anche la generazione delle mappe li utilizza, mantenendo il limite di due attività contemporanee e otto in coda.
 
@@ -92,10 +92,10 @@ Per compilare e verificare il progetto con i test già presenti:
 mvn -B clean verify
 ```
 
-L'artefatto eseguibile è `target/mindmaps-0.3.3.jar`. Con credenziali e directory dei dati già configurate:
+L'artefatto eseguibile è `target/mindmaps-0.3.4-SNAPSHOT.jar`. Con credenziali e directory dei dati già configurate:
 
 ```bash
-java -jar target/mindmaps-0.3.3.jar --spring.profiles.active=prod
+java -jar target/mindmaps-0.3.4-SNAPSHOT.jar --spring.profiles.active=prod
 ```
 
 Il profilo `dev` scrive i log in console e su file, mentre `prod` li scrive in `./log/mindmaps.log`. I profili sono di Spring: non occorre un profilo Maven `-Pprod`.

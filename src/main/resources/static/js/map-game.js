@@ -52,15 +52,20 @@
         return el;
     };
     async function request(path, body) {
-        const headers = new Headers({ 'Content-Type': 'application/json' });
-        const token = document.querySelector('meta[name="_csrf"]')?.content;
-        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
-        if (token && header) headers.set(header, token);
-        const response = await fetch(`${endpoint}/${path}`, {
-            method: 'POST', headers, body: JSON.stringify(body || {})
-        });
-        if (!response.ok) throw new Error(response.status === 404 ? globalThis.MindMapI18n.t('js.questo.gioco.non.e.piu.disponibile.chiedi.un.nuovo.link.e.torna.a') : globalThis.MindMapI18n.t('js.facciamo.una.piccola.pausa.riprova.tra.poco.puoi.farcela'));
-        return response.json();
+        const unavailable = globalThis.MindMapI18n.t('js.questo.gioco.non.e.piu.disponibile.chiedi.un.nuovo.link.e.torna.a');
+        const retry = globalThis.MindMapI18n.t('js.facciamo.una.piccola.pausa.riprova.tra.poco.puoi.farcela');
+        try {
+            return await globalThis.MindMapHttp.request(`${endpoint}/${path}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
+            }, {
+                sessionStatuses: [],
+                sessionMessage: retry,
+                httpErrorMessage: retry,
+                messages: { 404: unavailable }
+            });
+        } catch (error) {
+            throw new Error(error.status === 404 ? unavailable : retry);
+        }
     }
     function showStats() {
         stats.textContent = globalThis.MindMapI18n.t('js.0.1.immagini.al.loro.posto.un.passo.alla.volta', lastResult?.matched || 0, board.images.length);
