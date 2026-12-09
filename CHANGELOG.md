@@ -7,16 +7,7 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
-### Security
-
-- Esportazioni PNG/PDF con parsing XML protetto da DTD ed entità esterne, script disabilitati e risorse Batik limitate alle immagini preparate dall’applicazione. Le immagini remote passano dal downloader con controlli sugli indirizzi pubblici e dalla normalizzazione; introdotti limiti per payload SVG, complessità, immagini e raster finale.
-- Risposte OpenAI non valide non più riportate integralmente nei log, per evitare di conservare i contenuti trascritti o generati.
-
-### Fixed
-
-- Errori di rete e risposte inattese nel gioco gestiti con il client HTTP comune, mantenendo messaggi localizzati e incoraggianti invece degli errori tecnici del browser.
-- Cache delle dimensioni delle immagini nel browser limitata per numero di voci e spazio occupato dagli indirizzi, mantenendo corretti i caricamenti ancora in corso; riferimenti ai salvataggi immagine falliti rimossi quando il nodo cambia immagine o viene eliminato.
-- Writer GIF rilasciato anche se la preparazione dei metadati dell’animazione fallisce.
+## [0.4.0] - 2026-12-09
 
 ### Added
 
@@ -24,7 +15,6 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 - **Creazione di mappe da foto** tramite il pulsante *Crea mappa da foto* in *Avvio rapido*, per gli utenti con AI abilitata. Trascrizione con OpenAI di testi e collegamenti visibili, elaborazione in background con avanzamento e apertura nell’editor. Supportati JPEG, PNG e WebP, con limite predefinito configurabile di 20 MB.
 - Gestione utenti nelle preferenze per amministratori e co-amministratori: creazione, elenco, blocco, cancellazione con conferma, reset password e nomina co-amministratori. Ruolo amministratore dell’account iniziale garantito a ogni avvio; protezione del proprio account e dell’ultimo amministratore attivo.
 - Abilitazione AI per utente, modificabile solo dagli amministratori: card nascosta e generazione rifiutata lato server quando disabilitata.
-
 - Pagina *Preferenze* accessibile dall’elenco mappe, con cambio password previa verifica di quella attuale, conferma della nuova e nuovo accesso dopo il salvataggio.
 
 ### Changed
@@ -33,6 +23,17 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 - Selettori duplicati accorpati nei CSS generali e dell’editor, mantenendo le precedenze delle regole responsive.
 - Il coniglietto del login esegue al clic la stessa animazione di salto e backflip dello spinner di caricamento, con identici tempi e movimenti, attendendo la conclusione del saltello in corso per evitare scatti.
 - Estratti i suoni del gioco nel modulo `game-sounds.js`.
+
+### Fixed
+
+- Errori di rete e risposte inattese nel gioco gestiti con il client HTTP comune, mantenendo messaggi localizzati e incoraggianti invece degli errori tecnici del browser.
+- Cache delle dimensioni delle immagini nel browser limitata per numero di voci e spazio occupato dagli indirizzi, mantenendo corretti i caricamenti ancora in corso; riferimenti ai salvataggi immagine falliti rimossi quando il nodo cambia immagine o viene eliminato.
+- Writer GIF rilasciato anche se la preparazione dei metadati dell’animazione fallisce.
+
+### Security
+
+- Esportazioni PNG/PDF con parsing XML protetto da DTD ed entità esterne, script disabilitati e risorse Batik limitate alle immagini preparate dall’applicazione. Le immagini remote passano dal downloader con controlli sugli indirizzi pubblici e dalla normalizzazione; introdotti limiti per payload SVG, complessità, immagini e raster finale.
+- Risposte OpenAI non valide non più riportate integralmente nei log, per evitare di conservare i contenuti trascritti o generati.
 
 ## [0.3.3] - 2026-11-02
 
@@ -260,7 +261,8 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 - Validazione delle risposte e calcolo del punteggio sul server.
 - Verifica dell'integrità delle risorse esterne caricate da CDN.
 
-[Unreleased]: https://github.com/saidone75/simple-mindmaps/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/saidone75/simple-mindmaps/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/saidone75/simple-mindmaps/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/saidone75/simple-mindmaps/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/saidone75/simple-mindmap/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/saidone75/simple-mindmap/compare/v0.3.0...v0.3.1
