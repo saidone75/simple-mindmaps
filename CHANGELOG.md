@@ -14,6 +14,7 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ### Fixed
 
+- Errori di rete e risposte inattese nel gioco gestiti con il client HTTP comune, mantenendo messaggi localizzati e incoraggianti invece degli errori tecnici del browser.
 - Cache delle dimensioni delle immagini nel browser limitata per numero di voci e spazio occupato dagli indirizzi, mantenendo corretti i caricamenti ancora in corso; riferimenti ai salvataggi immagine falliti rimossi quando il nodo cambia immagine o viene eliminato.
 - Writer GIF rilasciato anche se la preparazione dei metadati dell’animazione fallisce.
 
