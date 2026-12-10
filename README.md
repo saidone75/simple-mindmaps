@@ -13,14 +13,10 @@ Versione: **0.4.0**. Le novità sono raccolte nel [changelog](CHANGELOG.md).
 ## Funzionalità
 
 - Mappe create da zero, da template o generate con AI.
-- Editor SVG con trascinamento dei nodi, riordino compatto senza sovrapposizioni, zoom, pan, griglia e salvataggio automatico. *Adatta alla griglia* allinea posizioni e dimensioni dei nodi, rispettando lo spazio necessario al contenuto. Le modifiche si possono annullare e ripristinare.
-- Personalizzazione di testi, descrizioni, emoji, immagini, colori e collegamenti. Le immagini si possono ingrandire e spostare nel riquadro.
+- Editor SVG con trascinamento dei nodi, riordino compatto senza sovrapposizioni, zoom, pan, griglia e salvataggio automatico.
+- Personalizzazione di testi, descrizioni, emoji, immagini, colori e collegamenti.
 - Immagini caricate da file, tramite URL o cercate su Wikimedia durante la generazione AI.
-- Nell’editor immagini, *Cerca* apre un campo con il testo del nodo modificabile prima della conferma, poi avvia la ricerca semantica su Wikimedia usando le parole scelte e il titolo della mappa come contesto: applica il primo risultato e mostra fino a nove alternative.
-- Nelle nuove mappe AI vengono salvate fino a nove immagini Wikimedia candidate per nodo. Clicca sull’immagine nell’editor per vedere le anteprime e scegliere un’alternativa.
-- Lo switch *Salva immagini*, nella toolbar dell’editor, è attivo per impostazione predefinita: conserva le immagini esterne nella cartella del server `./upload` e salva nel database il riferimento al file.
-- Duplicazione ed eliminazione delle mappe. Le card di *Le mie mappe* si possono riordinare trascinando la maniglia ⠿, anche su dispositivi touch, oppure usando le frecce quando la maniglia ha il focus.
-- Esportazione in PNG e PDF, con formati A4 e A3 per il PDF; importazione ed esportazione delle mappe in ZIP, con importazione compatibile con i precedenti JSON.
+- Esportazione in PNG e PDF, con formati A4 e A3 per il PDF; importazione ed esportazione delle mappe in ZIP.
 - Accesso con account e mappe private per ciascun proprietario; cambio password dalla pagina *Preferenze*.
 - Pubblicazione di giochi delle immagini tramite link pubblico revocabile.
 - Interfacce adattate a computer, tablet e dispositivi mobili.
