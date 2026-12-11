@@ -242,7 +242,7 @@ public class MapTransferService {
         if (encoded.length() > (MAX_IMAGE_BYTES + 2L) / 3 * 4) throw invalid(Messages.text("backend.unimmagine.supera.il.limite.di.25.mb"));
         final byte[] data;
         try { data = Base64.getDecoder().decode(encoded); }
-        catch (IllegalArgumentException ex) { throw invalid(Messages.text("backend.immagine.incorporata.non.valida")); }
+        catch (IllegalArgumentException _) { throw invalid(Messages.text("backend.immagine.incorporata.non.valida")); }
         return normalize(mediaType, data);
     }
 
