@@ -75,32 +75,32 @@ public class MapTransferService {
         long total = 0;
         try (val zip = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
             for (val source : sources) {
-                val image = images.findById(source.substring(8)).orElseThrow(() -> invalid(Messages.text("backend.unimmagine.salvata.non.e.disponibile")));
+                val image = images.findById(source.substring(8)).orElseThrow(() -> invalid(Messages.text("backend.image.saved.missing")));
                 val resource = files.load(image.getFilePath());
-                if (resource.contentLength() > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.unimmagine.supera.il.limite.di.25.mb"));
+                if (resource.contentLength() > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.image.tooLarge"));
                 val data = resource.getInputStream();
                 final byte[] bytes;
                 try (data) { bytes = data.readNBytes(MAX_IMAGE_BYTES + 1); }
-                if (bytes.length > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.unimmagine.supera.il.limite.di.25.mb"));
+                if (bytes.length > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.image.tooLarge"));
                 total += bytes.length;
-                if (total > MAX_FILE_BYTES) throw invalid(Messages.text("backend.la.mappa.supera.il.limite.di.100.mb.decompressi"));
+                if (total > MAX_FILE_BYTES) throw invalid(Messages.text("backend.import.expanded.tooLarge"));
                 val extension = switch (image.getMediaType()) {
                     case "image/jpeg" -> "jpg";
                     case "image/png" -> "png";
                     case "image/gif" -> "gif";
                     case "image/webp" -> "webp";
                     case "image/svg+xml" -> "svg";
-                    default -> throw invalid(Messages.text("backend.formato.immagine.non.supportato"));
+                    default -> throw invalid(Messages.text("backend.image.format.unsupported"));
                 };
                 val path = String.format("images/image-%d.%s", assets.size() + 1, extension);
                 assets.put(source, new ZipAsset(image.getMediaType(), path));
                 writeEntry(zip, path, bytes);
             }
             val manifest = JSON.toJson(new ZipDocument("alice-mindmap", 2, map, assets)).getBytes(StandardCharsets.UTF_8);
-            if (total + manifest.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.la.mappa.supera.il.limite.di.100.mb.decompressi"));
+            if (total + manifest.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.import.expanded.tooLarge"));
             writeEntry(zip, "map.json", manifest);
         }
-        if (output.size() > MAX_FILE_BYTES) throw invalid(Messages.text("backend.il.file.della.mappa.supera.il.limite.di.100.mb"));
+        if (output.size() > MAX_FILE_BYTES) throw invalid(Messages.text("backend.transfer.tooLarge"));
         return output.toByteArray();
     }
 
@@ -120,19 +120,19 @@ public class MapTransferService {
                 if (entry.isDirectory() && "images/".equals(name)) continue;
                 if (entries.size() >= 10001 || entries.containsKey(name)
                         || !("map.json".equals(name) || name.matches("images/[a-zA-Z0-9_-]+\\.[a-zA-Z0-9]+"))) {
-                    throw invalid(Messages.text("backend.larchivio.contiene.file.o.percorsi.non.validi"));
+                    throw invalid(Messages.text("backend.import.paths.invalid"));
                 }
                 val limit = Math.min("map.json".equals(name) ? MAX_FILE_BYTES : MAX_IMAGE_BYTES, MAX_FILE_BYTES - total);
                 val bytes = zip.readNBytes(limit + 1);
-                if (bytes.length > limit) throw invalid(Messages.text("backend.archive.size"));
+                if (bytes.length > limit) throw invalid(Messages.text("backend.import.archive.tooLarge"));
                 total += bytes.length;
                 entries.put(name, bytes);
                 zip.closeEntry();
             }
         } catch (IOException | IllegalArgumentException ex) {
-            throw invalid(Messages.text("backend.il.file.zip.non.e.valido.o.e.danneggiato"));
+            throw invalid(Messages.text("backend.import.zip.invalid"));
         }
-        if (!entries.containsKey("map.json")) throw invalid(Messages.text("backend.archive.manifest"));
+        if (!entries.containsKey("map.json")) throw invalid(Messages.text("backend.import.manifest.missing"));
         return entries;
     }
 
@@ -143,27 +143,27 @@ public class MapTransferService {
         transformImages(map, source -> {
             if (source == null || !source.startsWith("/images/")) return source;
             if (!assets.containsKey(source)) {
-                val image = images.findById(source.substring(8)).orElseThrow(() -> invalid(Messages.text("backend.unimmagine.salvata.non.e.disponibile")));
+                val image = images.findById(source.substring(8)).orElseThrow(() -> invalid(Messages.text("backend.image.saved.missing")));
                 try {
                     val resource = files.load(image.getFilePath());
-                    if (resource.contentLength() > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.unimmagine.supera.il.limite.di.25.mb"));
+                    if (resource.contentLength() > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.image.tooLarge"));
                     val data = resource.getContentAsByteArray();
                     size[0] += ((long) data.length + 2) / 3 * 4;
-                    if (size[0] > MAX_FILE_BYTES) throw invalid(Messages.text("backend.la.mappa.contiene.troppe.immagini.per.un.unico.file.da.100.mb"));
+                    if (size[0] > MAX_FILE_BYTES) throw invalid(Messages.text("backend.export.assets.tooLarge"));
                     assets.put(source, new Asset(image.getMediaType(), Base64.getEncoder().encodeToString(data)));
                 } catch (IOException ex) {
-                    throw new ResponseStatusException(INTERNAL_SERVER_ERROR, Messages.text("backend.non.riesco.a.leggere.unimmagine.della.mappa"), ex);
+                    throw new ResponseStatusException(INTERNAL_SERVER_ERROR, Messages.text("backend.image.read.failed"), ex);
                 }
             }
             return source;
         });
         val data = JSON.toJson(new Document("alice-mindmap", 1, map, assets)).getBytes(StandardCharsets.UTF_8);
-        if (data.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.il.file.della.mappa.supera.il.limite.di.100.mb"));
+        if (data.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.transfer.tooLarge"));
         return data;
     }
 
     public Long importMap(byte[] data) {
-        if (data.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.il.file.della.mappa.supera.il.limite.di.100.mb"));
+        if (data.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.transfer.tooLarge"));
         val archive = data.length >= 2 && data[0] == 'P' && data[1] == 'K' ? readArchive(data) : Map.<String, byte[]>of();
         final Document document;
         final ZipDocument zipDocument;
@@ -173,17 +173,17 @@ public class MapTransferService {
                 zipDocument = null;
             } else {
                 zipDocument = JSON.fromJson(new String(archive.get("map.json"), StandardCharsets.UTF_8), ZipDocument.class);
-                if (zipDocument == null || zipDocument.version() != 2 || zipDocument.images() == null || zipDocument.images().size() > 10000) throw invalid(Messages.text("backend.formato.zip.non.supportato"));
+                if (zipDocument == null || zipDocument.version() != 2 || zipDocument.images() == null || zipDocument.images().size() > 10000) throw invalid(Messages.text("backend.import.zip.unsupported"));
                 document = new Document(zipDocument.format(), 1, zipDocument.map(), Map.of());
             }
         } catch (RuntimeException ex) {
-            throw invalid(Messages.text("backend.il.file.non.contiene.una.mappa.valida"));
+            throw invalid(Messages.text("backend.import.map.invalid"));
         }
         if (document == null || !"alice-mindmap".equals(document.format()) || document.version() != 1
-                || document.map() == null || document.images() == null) throw invalid(Messages.text("backend.formato.o.versione.della.mappa.non.supportati"));
+                || document.map() == null || document.images() == null) throw invalid(Messages.text("backend.import.version.unsupported"));
         val map = document.map();
         validate(map);
-        if (document.images().size() > 10000) throw invalid(Messages.text("backend.il.file.contiene.troppe.immagini"));
+        if (document.images().size() > 10000) throw invalid(Messages.text("backend.import.images.tooMany"));
         val prepared = new LinkedHashMap<String, ImageDownloadService.Download>();
         transformImages(map, source -> {
             if (source == null) return null;
@@ -192,21 +192,21 @@ public class MapTransferService {
                     if (zipDocument != null) {
                         val asset = zipDocument.images().get(source);
                         if (asset == null || asset.path() == null || !asset.path().startsWith("images/")
-                                || !archive.containsKey(asset.path())) throw invalid(Messages.text("backend.nel.file.manca.unimmagine.della.mappa"));
+                                || !archive.containsKey(asset.path())) throw invalid(Messages.text("backend.import.image.missing"));
                         prepared.put(source, normalize(asset.mediaType(), archive.get(asset.path())));
                     } else {
                         val asset = document.images().get(source);
-                        if (asset == null || asset.mediaType() == null || asset.base64() == null) throw invalid(Messages.text("backend.nel.file.manca.unimmagine.della.mappa"));
+                        if (asset == null || asset.mediaType() == null || asset.base64() == null) throw invalid(Messages.text("backend.import.image.missing"));
                         prepared.put(source, decode(asset.mediaType(), asset.base64()));
                     }
                 }
             } else if (source.startsWith("data:")) {
                 if (!prepared.containsKey(source)) {
                     val separator = source.indexOf(";base64,");
-                    if (separator < 0) throw invalid(Messages.text("backend.immagine.incorporata.non.valida"));
+                    if (separator < 0) throw invalid(Messages.text("backend.image.embedded.invalid"));
                     prepared.put(source, decode(source.substring(5, separator), source.substring(separator + 8)));
                 }
-            } else if (!source.matches("https?://[^\\s]+")) throw invalid(Messages.text("backend.link.immagine.non.valido"));
+            } else if (!source.matches("https?://[^\\s]+")) throw invalid(Messages.text("backend.image.url.invalid"));
             return source;
         });
         val owner = users.getCurrentUser();
@@ -239,30 +239,30 @@ public class MapTransferService {
     }
 
     private ImageDownloadService.Download decode(String mediaType, String encoded) {
-        if (encoded.length() > (MAX_IMAGE_BYTES + 2L) / 3 * 4) throw invalid(Messages.text("backend.unimmagine.supera.il.limite.di.25.mb"));
+        if (encoded.length() > (MAX_IMAGE_BYTES + 2L) / 3 * 4) throw invalid(Messages.text("backend.image.tooLarge"));
         final byte[] data;
         try { data = Base64.getDecoder().decode(encoded); }
-        catch (IllegalArgumentException _) { throw invalid(Messages.text("backend.immagine.incorporata.non.valida")); }
+        catch (IllegalArgumentException _) { throw invalid(Messages.text("backend.image.embedded.invalid")); }
         return normalize(mediaType, data);
     }
 
     private ImageDownloadService.Download normalize(String mediaType, byte[] data) {
-        if (data.length > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.unimmagine.supera.il.limite.di.25.mb"));
-        if (mediaType == null || !Set.of("image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml").contains(mediaType)) throw invalid(Messages.text("backend.formato.immagine.non.supportato"));
+        if (data.length > MAX_IMAGE_BYTES) throw invalid(Messages.text("backend.image.tooLarge"));
+        if (mediaType == null || !Set.of("image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml").contains(mediaType)) throw invalid(Messages.text("backend.image.format.unsupported"));
         return normalizer.normalize(new ImageDownloadService.Download(data, mediaType));
     }
 
     private void validate(MindMapDto map) {
         if (map.getTitle() == null || map.getTitle().isBlank() || map.getTitle().length() > 280
-                || map.getNodes() == null || map.getNodes().isEmpty() || map.getNodes().size() > 1000) throw invalid(Messages.text("backend.titolo.o.numero.di.nodi.non.valido.massimo.1000"));
+                || map.getNodes() == null || map.getNodes().isEmpty() || map.getNodes().size() > 1000) throw invalid(Messages.text("backend.import.structure.invalid"));
         if (map.getPrizes() != null && (map.getPrizes().size() != 5
-                || map.getPrizes().stream().anyMatch(prize -> prize == null || prize.isBlank() || prize.length() > 120))) throw invalid(Messages.text("backend.titoli.premio.non.validi"));
+                || map.getPrizes().stream().anyMatch(prize -> prize == null || prize.isBlank() || prize.length() > 120))) throw invalid(Messages.text("backend.prizes.invalid"));
         val nodesById = new HashMap<Long, org.saidone.mindmaps.dto.NodeDto>();
         int roots = 0;
         for (val node : map.getNodes()) {
             if (node == null || node.getId() == null || nodesById.putIfAbsent(node.getId(), node) != null || node.getText() == null || node.getText().length() > 2000
                     || node.getX() == null || node.getY() == null || Math.abs((long) node.getX()) > 1000000 || Math.abs((long) node.getY()) > 1000000
-                    || node.getImageCandidates() != null && node.getImageCandidates().size() > 9) throw invalid(Messages.text("backend.un.nodo.contiene.dati.non.validi"));
+                    || node.getImageCandidates() != null && node.getImageCandidates().size() > 9) throw invalid(Messages.text("backend.node.data.invalid"));
             if (node.getFontSize() == null || node.getFontSize() < 8 || node.getFontSize() > 120
                     || node.getColor() == null || node.getColor().length() > 100
                     || node.getShape() == null || node.getShape().length() > 50
@@ -273,17 +273,17 @@ public class MapTransferService {
                     || tooLong(node.getBranchText(), 2000) || tooLong(node.getEmoji(), 100)
                     || tooLong(node.getTextColor(), 100)
                     || invalidSize(node.getNodeWidth()) || invalidSize(node.getNodeHeight())
-                    || invalidSize(node.getImageWidth()) || invalidSize(node.getImageHeight())) throw invalid(Messages.text("backend.un.nodo.contiene.dati.non.validi"));
+                    || invalidSize(node.getImageWidth()) || invalidSize(node.getImageHeight())) throw invalid(Messages.text("backend.node.data.invalid"));
             if (node.getParentId() == null) roots++;
         }
-        if (roots != 1) throw invalid(Messages.text("backend.la.mappa.deve.avere.un.solo.nodo.principale"));
+        if (roots != 1) throw invalid(Messages.text("backend.map.root.single"));
         for (val node : map.getNodes()) {
             val visited = new HashSet<Long>();
             var current = node;
             while (current != null) {
-                if (!visited.add(current.getId())) throw invalid(Messages.text("backend.i.collegamenti.della.mappa.contengono.un.ciclo"));
+                if (!visited.add(current.getId())) throw invalid(Messages.text("backend.map.cycle"));
                 val parent = current.getParentId();
-                if (parent != null && !nodesById.containsKey(parent)) throw invalid(Messages.text("backend.manca.un.nodo.collegato"));
+                if (parent != null && !nodesById.containsKey(parent)) throw invalid(Messages.text("backend.node.parent.missing"));
                 current = nodesById.get(parent);
             }
         }

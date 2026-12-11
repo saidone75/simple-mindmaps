@@ -32,88 +32,88 @@
 <nav th:replace="~{fragments/i18n :: languages}"></nav>
 <div class="editor-page">
     <header class="editor-topbar">
-        <a class="back-link" th:href="@{/maps}"><th:block th:text="#{ui.torna.alle.mappe2}">← Torna alle mappe</th:block></a>
+        <a class="back-link" th:href="@{/maps}"><th:block th:text="#{ui.editor.back}">← Torna alle mappe</th:block></a>
         <form th:action="@{/logout}" method="post" class="logout-form">
             <span th:text="${username}">utente</span>
-            <button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.esci}">Esci</th:block></button>
+            <button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.logout}">Esci</th:block></button>
         </form>
         <div class="editor-title-actions-row">
-            <div class="editor-heading"><span class="editor-eyebrow"><th:block th:text="#{ui.il.tuo.laboratorio.di.idee}">IL TUO LABORATORIO DI IDEE</th:block></span><div class="map-title-row">
+            <div class="editor-heading"><span class="editor-eyebrow"><th:block th:text="#{ui.editor.section}">IL TUO LABORATORIO DI IDEE</th:block></span><div class="map-title-row">
                 <h1 id="map-title" th:text="${map.title}">Titolo mappa</h1>
-                <button type="button" id="rename-map-btn" class="icon-btn" title="Rinomina mappa" aria-label="Rinomina mappa" th:title="#{ui.rinomina.mappa}" th:aria-label="#{ui.rinomina.mappa}">✏️</button>
+                <button type="button" id="rename-map-btn" class="icon-btn" title="Rinomina mappa" aria-label="Rinomina mappa" th:title="#{ui.editor.rename}" th:aria-label="#{ui.editor.rename}">✏️</button>
             </div>
             </div>
             <div class="topbar-actions">
-            <a id="export-png-btn" class="secondary-btn" th:href="@{/api/maps/{id}/export/png(id=${map.id})}"><th:block th:text="#{ui.esporta.png}">Esporta PNG</th:block></a>
-                <button type="button" id="export-pdf-btn" class="secondary-btn"><th:block th:text="#{ui.esporta.pdf}">Esporta PDF</th:block></button>
-                <select id="export-pdf-format" class="secondary-btn small-btn" aria-label="Formato PDF" th:aria-label="#{ui.formato.pdf}">
-                    <option value="a4" selected><th:block th:text="#{ui.a4}">A4</th:block></option>
-                    <option value="a3"><th:block th:text="#{ui.a3}">A3</th:block></option>
+            <a id="export-png-btn" class="secondary-btn" th:href="@{/api/maps/{id}/export/png(id=${map.id})}"><th:block th:text="#{ui.export.png}">Esporta PNG</th:block></a>
+                <button type="button" id="export-pdf-btn" class="secondary-btn"><th:block th:text="#{ui.export.pdf}">Esporta PDF</th:block></button>
+                <select id="export-pdf-format" class="secondary-btn small-btn" aria-label="Formato PDF" th:aria-label="#{ui.export.pdf.format}">
+                    <option value="a4" selected><th:block th:text="#{ui.export.pdf.a4}">A4</th:block></option>
+                    <option value="a3"><th:block th:text="#{ui.export.pdf.a3}">A3</th:block></option>
                 </select>
             </div>
         </div>
     </header>
 
     <output th:if="${publicationMessage}" th:text="${publicationMessage}"></output>
-    <details class="publication-card" aria-label="Pubblicazione gioco" th:open="${publicationMessage != null}" th:aria-label="#{ui.pubblicazione.gioco}">
-        <summary class="publication-heading"><span class="publication-icon" aria-hidden="true">🧩</span><span><strong class="publication-title"><th:block th:text="#{ui.da.mappa.a.gioco}">Da mappa a gioco</th:block></strong><span class="publication-subtitle"><th:block th:text="#{ui.trasforma.le.tue.idee.in.una.scoperta.da.condividere}">Trasforma le tue idee in una scoperta da condividere.</th:block></span></span><span class="publication-status" th:if="${publicToken != null}"><th:block th:text="#{ui.gioco.pubblicato}">● Gioco pubblicato</th:block></span></summary>
+    <details class="publication-card" aria-label="Pubblicazione gioco" th:open="${publicationMessage != null}" th:aria-label="#{ui.publication.label}">
+        <summary class="publication-heading"><span class="publication-icon" aria-hidden="true">🧩</span><span><strong class="publication-title"><th:block th:text="#{ui.publication.title}">Da mappa a gioco</th:block></strong><span class="publication-subtitle"><th:block th:text="#{ui.publication.help}">Trasforma le tue idee in una scoperta da condividere.</th:block></span></span><span class="publication-status" th:if="${publicToken != null}"><th:block th:text="#{ui.publication.status}">● Gioco pubblicato</th:block></span></summary>
         <div class="publication-panel">
-        <p><th:block th:text="#{ui.vuoi.condividere.tutti.i.tuoi.giochi}">Vuoi condividere tutti i tuoi giochi?</th:block> <a class="secondary-btn small-btn" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}" target="_blank" rel="noopener"><th:block th:text="#{ui.apri.la.tua.pagina.pubblica.dei.giochi}">Apri la tua pagina pubblica dei giochi ↗</th:block></a></p>
+        <p><th:block th:text="#{ui.publication.gallery.help}">Vuoi condividere tutti i tuoi giochi?</th:block> <a class="secondary-btn small-btn" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}" target="_blank" rel="noopener"><th:block th:text="#{ui.publication.gallery.open}">Apri la tua pagina pubblica dei giochi ↗</th:block></a></p>
         <form class="publication-action" th:action="@{/maps/{id}/publish(id=${map.id})}" method="post">
             <button type="submit" th:text="${publicToken != null} ? #{ui.publication.update} : #{ui.publication.publish}">Pubblica come gioco</button>
         </form>
         <div class="publication-link" th:if="${publicToken != null}">
-            <label for="public-game-link"><th:block th:text="#{ui.link.pubblico.da.condividere}">Link pubblico da condividere</th:block></label>
+            <label for="public-game-link"><th:block th:text="#{ui.publication.link}">Link pubblico da condividere</th:block></label>
             <input id="public-game-link" type="url" readonly th:value="@{/play/{token}(token=${publicToken})}">
-            <a class="publication-open" th:href="@{/play/{token}(token=${publicToken})}" target="_blank" rel="noopener"><th:block th:text="#{ui.apri.gioco}">Apri gioco ↗</th:block></a>
-            <form th:action="@{/maps/{id}/unpublish(id=${map.id})}" method="post"><button class="secondary-btn" type="submit"><th:block th:text="#{ui.ritira.pubblicazione}">Ritira pubblicazione</th:block></button></form>
+            <a class="publication-open" th:href="@{/play/{token}(token=${publicToken})}" target="_blank" rel="noopener"><th:block th:text="#{ui.publication.open}">Apri gioco ↗</th:block></a>
+            <form th:action="@{/maps/{id}/unpublish(id=${map.id})}" method="post"><button class="secondary-btn" type="submit"><th:block th:text="#{ui.publication.withdraw}">Ritira pubblicazione</th:block></button></form>
         </div>
         <details class="prizes-editor">
-            <summary><th:block th:text="#{ui.i.cinque.titoli.premio.del.gioco}">🏅 I cinque titoli premio del gioco</th:block></summary>
-            <p><th:block th:text="#{ui.ogni.livello.festeggia.una.nuova.parte.della.mappa.nessuna.penali}">Ogni livello festeggia una nuova parte della mappa: nessuna penalità per errori o tempo.
+            <summary><th:block th:text="#{ui.prizes.title}">🏅 I cinque titoli premio del gioco</th:block></summary>
+            <p><th:block th:text="#{ui.prizes.help}">Ogni livello festeggia una nuova parte della mappa: nessuna penalità per errori o tempo.
                 Puoi personalizzare tutti i titoli premio. Per mostrarli nel gioco condiviso, aggiorna la pubblicazione.</th:block></p>
             <form th:action="@{/maps/{id}/prizes(id=${map.id})}" method="post" class="prizes-form">
                 <div th:each="prize, level : ${map.prizes}" class="prize-field">
                     <label for="prize" th:for="${'prize-' + level.index}" th:text="#{ui.prize.level(${level.count})}">Livello</label>
                     <input id="prize" th:id="${'prize-' + level.index}" type="text" name="prizes" th:value="${prize}" required maxlength="120">
                 </div>
-                <button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.salva.i.titoli.premio}">Salva i titoli premio</th:block></button>
+                <button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.prizes.save}">Salva i titoli premio</th:block></button>
             </form>
         </details>
-        <small><th:block th:text="#{ui.la.pubblicazione.salva.una.copia.della.mappa.aggiornandola.il.vec}">La pubblicazione salva una copia della mappa. Aggiornandola, il vecchio link viene disattivato.</th:block></small>
+        <small><th:block th:text="#{ui.publication.snapshot.help}">La pubblicazione salva una copia della mappa. Aggiornandola, il vecchio link viene disattivato.</th:block></small>
         </div>
     </details>
     <script>document.addEventListener('DOMContentLoaded', () => { const link = document.getElementById('public-game-link'); if (link) { link.value = new URL(link.value, location.origin).href; link.onclick = () => link.select(); } });</script>
     <main class="editor-layout">
         <section class="canvas-panel">
-            <div class="canvas-section-heading"><div><span class="editor-eyebrow"><th:block th:text="#{ui.spazio.alle.idee}">SPAZIO ALLE IDEE</th:block></span><h2><th:block th:text="#{ui.disegna.i.tuoi.collegamenti}">Disegna i tuoi collegamenti</th:block></h2></div><details class="canvas-help"><summary><th:block th:text="#{ui.come.si.usa}">Come si usa?</th:block></summary><p><th:block th:text="#{ui.trascina.i.nodi.per.spostarli.e.lo.sfondo.per.esplorare.la.mappa}">Trascina i nodi per spostarli e lo sfondo per esplorare la mappa. Clicca sul testo per scrivere. I pulsanti di ogni nodo permettono di aggiungere figli, immagini ed emoji. Il pallino in basso serve a ridimensionare.</th:block></p></details></div>
+            <div class="canvas-section-heading"><div><span class="editor-eyebrow"><th:block th:text="#{ui.canvas.section}">SPAZIO ALLE IDEE</th:block></span><h2><th:block th:text="#{ui.canvas.title}">Disegna i tuoi collegamenti</th:block></h2></div><details class="canvas-help"><summary><th:block th:text="#{ui.canvas.help.title}">Come si usa?</th:block></summary><p><th:block th:text="#{ui.canvas.help}">Trascina i nodi per spostarli e lo sfondo per esplorare la mappa. Clicca sul testo per scrivere. I pulsanti di ogni nodo permettono di aggiungere figli, immagini ed emoji. Il pallino in basso serve a ridimensionare.</th:block></p></details></div>
             <div class="canvas-toolbar">
-                <div class="editor-tool-group"><button type="button" id="auto-layout-btn" class="secondary-btn small-btn"><th:block th:text="#{ui.riordina.la.mappa}">✦ Riordina la mappa</th:block></button>
-                <label for="style-preset-control"><th:block th:text="#{ui.stile}">Stile</th:block></label>
+                <div class="editor-tool-group"><button type="button" id="auto-layout-btn" class="secondary-btn small-btn"><th:block th:text="#{ui.canvas.arrange}">✦ Riordina la mappa</th:block></button>
+                <label for="style-preset-control"><th:block th:text="#{ui.style.label}">Stile</th:block></label>
                 <select id="style-preset-control">
-                    <option value="CLASSIC"><th:block th:text="#{ui.classico}">Classico</th:block></option>
-                    <option value="TRUE_SUMMER"><th:block th:text="#{ui.true.summer}">True Summer</th:block></option>
+                    <option value="CLASSIC"><th:block th:text="#{ui.style.classic}">Classico</th:block></option>
+                    <option value="TRUE_SUMMER"><th:block th:text="#{ui.style.summer}">True Summer</th:block></option>
                 </select>
-                <label for="map-background-color"><th:block th:text="#{ui.sfondo}">Sfondo</th:block></label>
+                <label for="map-background-color"><th:block th:text="#{ui.background}">Sfondo</th:block></label>
                 <input id="map-background-color" type="color" value="#fafbfd">
                 </div><div class="editor-tool-group editor-zoom-group"><label for="zoom-control"><th:block th:text="#{ui.zoom}">Zoom</th:block></label>
                 <input id="zoom-control" type="range" min="10" max="200" step="1" value="100">
                 <span id="zoom-value">100%</span>
                 </div><div class="editor-tool-group"><label class="toolbar-checkbox" for="grid-enabled">
                     <input id="grid-enabled" type="checkbox">
-                    <th:block th:text="#{ui.griglia}">Griglia</th:block>
+                    <th:block th:text="#{ui.grid.label}">Griglia</th:block>
                 </label>
-                <label for="grid-size-control"><th:block th:text="#{ui.dimensione}">Dimensione</th:block></label>
+                <label for="grid-size-control"><th:block th:text="#{ui.grid.size}">Dimensione</th:block></label>
                 <select id="grid-size-control">
-                    <option value="10"><th:block th:text="#{ui.fine}">Fine</th:block></option>
-                    <option value="20" selected><th:block th:text="#{ui.media}">Media</th:block></option>
-                    <option value="40"><th:block th:text="#{ui.grande}">Grande</th:block></option>
+                    <option value="10"><th:block th:text="#{ui.grid.fine}">Fine</th:block></option>
+                    <option value="20" selected><th:block th:text="#{ui.grid.medium}">Media</th:block></option>
+                    <option value="40"><th:block th:text="#{ui.grid.large}">Grande</th:block></option>
                 </select>
-                <button type="button" id="snap-map-to-grid-btn" class="secondary-btn small-btn"><th:block th:text="#{ui.adatta.alla.griglia}">Adatta alla griglia</th:block></button>
+                <button type="button" id="snap-map-to-grid-btn" class="secondary-btn small-btn"><th:block th:text="#{ui.grid.snap}">Adatta alla griglia</th:block></button>
                 </div>
                 <div class="editor-tool-group editor-file-tools">
-                <label class="toolbar-checkbox" for="store-images-switch"><input id="store-images-switch" type="checkbox" role="switch" aria-checked="true" th:attr="aria-checked=${map.storeImagesLocally != false}" th:checked="${map.storeImagesLocally != false}"> <th:block th:text="#{ui.salva.immagini}">Salva immagini</th:block></label>
-                    <button type="button" id="export-map-btn" class="secondary-btn small-btn"><th:block th:text="#{ui.esporta}">Esporta</th:block></button>
+                <label class="toolbar-checkbox" for="store-images-switch"><input id="store-images-switch" type="checkbox" role="switch" aria-checked="true" th:attr="aria-checked=${map.storeImagesLocally != false}" th:checked="${map.storeImagesLocally != false}"> <th:block th:text="#{ui.images.store}">Salva immagini</th:block></label>
+                    <button type="button" id="export-map-btn" class="secondary-btn small-btn"><th:block th:text="#{ui.export.action}">Esporta</th:block></button>
                 </div>
             </div>
             <output id="autosave-status" aria-live="polite"></output>
@@ -122,78 +122,78 @@
                 <svg id="mindmap-canvas" viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg"></svg>
             </div>
             <div id="node-editor-overlay" class="node-editor-overlay side-panel">
-                <h2><th:block th:text="#{ui.nodo.selezionato}">Nodo selezionato</th:block></h2>
+                <h2><th:block th:text="#{ui.node.selected}">Nodo selezionato</th:block></h2>
 
-                <label for="node-text"><th:block th:text="#{ui.testo}">Testo</th:block></label>
-                <textarea id="node-text" rows="4" maxlength="2000" placeholder="Scrivi il testo del nodo..." th:placeholder="#{ui.scrivi.il.testo.del.nodo}"></textarea>
-                <label for="node-description"><th:block th:text="#{ui.descrizione.breve.curiosita}">Descrizione breve / curiosità</th:block></label>
-                <textarea id="node-description" rows="3" maxlength="280" placeholder="Aggiungi una breve descrizione o curiosità..." th:placeholder="#{ui.aggiungi.una.breve.descrizione.o.curiosita}"></textarea>
+                <label for="node-text"><th:block th:text="#{ui.node.text}">Testo</th:block></label>
+                <textarea id="node-text" rows="4" maxlength="2000" placeholder="Scrivi il testo del nodo..." th:placeholder="#{ui.node.text.placeholder}"></textarea>
+                <label for="node-description"><th:block th:text="#{ui.node.description}">Descrizione breve / curiosità</th:block></label>
+                <textarea id="node-description" rows="3" maxlength="280" placeholder="Aggiungi una breve descrizione o curiosità..." th:placeholder="#{ui.node.description.placeholder}"></textarea>
 
-                <label for="node-hint"><th:block th:text="#{ui.indizio.1.per.il.gioco}">Indizio 1 per il gioco</th:block></label>
-                <textarea id="node-hint" rows="3" maxlength="280" aria-describedby="node-hint-help" placeholder="Un piccolo aiuto per ragionare, senza svelare la risposta..." th:placeholder="#{ui.un.piccolo.aiuto.per.ragionare.senza.svelare.la.risposta}"></textarea>
-                <label for="node-hint-2"><th:block th:text="#{ui.indizio.2.per.il.gioco}">Indizio 2 per il gioco</th:block></label>
-                <textarea id="node-hint-2" rows="3" maxlength="280" aria-describedby="node-hint-help" placeholder="Un secondo aiuto, diverso dal primo..." th:placeholder="#{ui.un.secondo.aiuto.diverso.dal.primo}"></textarea>
-                <label for="node-hint-3"><th:block th:text="#{ui.indizio.3.per.il.gioco}">Indizio 3 per il gioco</th:block></label>
-                <textarea id="node-hint-3" rows="3" maxlength="280" aria-describedby="node-hint-help" placeholder="Un terzo modo per avvicinarsi alla risposta..." th:placeholder="#{ui.un.terzo.modo.per.avvicinarsi.alla.risposta}"></textarea>
-                <small id="node-hint-help"><th:block th:text="#{ui.dopo.ogni.errore.ne.compare.uno.a.caso.scrivi.tre.aiuti.diversi.s}">Dopo ogni errore ne compare uno a caso. Scrivi tre aiuti diversi, senza citare il titolo o la risposta.</th:block></small>
+                <label for="node-hint"><th:block th:text="#{ui.node.hint.first}">Indizio 1 per il gioco</th:block></label>
+                <textarea id="node-hint" rows="3" maxlength="280" aria-describedby="node-hint-help" placeholder="Un piccolo aiuto per ragionare, senza svelare la risposta..." th:placeholder="#{ui.node.hint.first.placeholder}"></textarea>
+                <label for="node-hint-2"><th:block th:text="#{ui.node.hint.second}">Indizio 2 per il gioco</th:block></label>
+                <textarea id="node-hint-2" rows="3" maxlength="280" aria-describedby="node-hint-help" placeholder="Un secondo aiuto, diverso dal primo..." th:placeholder="#{ui.node.hint.second.placeholder}"></textarea>
+                <label for="node-hint-3"><th:block th:text="#{ui.node.hint.third}">Indizio 3 per il gioco</th:block></label>
+                <textarea id="node-hint-3" rows="3" maxlength="280" aria-describedby="node-hint-help" placeholder="Un terzo modo per avvicinarsi alla risposta..." th:placeholder="#{ui.node.hint.third.placeholder}"></textarea>
+                <small id="node-hint-help"><th:block th:text="#{ui.node.hints.help}">Dopo ogni errore ne compare uno a caso. Scrivi tre aiuti diversi, senza citare il titolo o la risposta.</th:block></small>
 
                 <fieldset class="node-colors">
-                    <legend><th:block th:text="#{ui.colori}">Colori</th:block></legend>
-                    <label for="node-text-color"><th:block th:text="#{ui.testo}">Testo</th:block>
+                    <legend><th:block th:text="#{ui.node.colors}">Colori</th:block></legend>
+                    <label for="node-text-color"><th:block th:text="#{ui.node.text}">Testo</th:block>
                         <input id="node-text-color" type="color" value="#314256">
                     </label>
-                    <label for="node-color"><th:block th:text="#{ui.sfondo}">Sfondo</th:block>
+                    <label for="node-color"><th:block th:text="#{ui.background}">Sfondo</th:block>
                         <input id="node-color" type="color" value="#D9D2E9">
                     </label>
-                    <label for="branch-color"><th:block th:text="#{ui.ramo}">Ramo</th:block>
+                    <label for="branch-color"><th:block th:text="#{ui.node.branch}">Ramo</th:block>
                         <input id="branch-color" type="color" value="#7c8a9a">
                     </label>
                 </fieldset>
 
-                <label for="branch-text"><th:block th:text="#{ui.testo.ramo}">Testo ramo</th:block></label>
-                <input id="branch-text" type="text" maxlength="120" placeholder="Etichetta del collegamento" th:placeholder="#{ui.etichetta.del.collegamento}">
+                <label for="branch-text"><th:block th:text="#{ui.node.branch.text}">Testo ramo</th:block></label>
+                <input id="branch-text" type="text" maxlength="120" placeholder="Etichetta del collegamento" th:placeholder="#{ui.node.branch.placeholder}">
 
-                <label for="branch-style"><th:block th:text="#{ui.stile.ramo}">Stile ramo</th:block></label>
+                <label for="branch-style"><th:block th:text="#{ui.node.branch.style}">Stile ramo</th:block></label>
                 <select id="branch-style">
-                    <option value="SOLID"><th:block th:text="#{ui.continuo}">Continuo</th:block></option>
-                    <option value="DASHED"><th:block th:text="#{ui.tratteggiato}">Tratteggiato</th:block></option>
-                    <option value="DOTTED"><th:block th:text="#{ui.puntinato}">Puntinato</th:block></option>
+                    <option value="SOLID"><th:block th:text="#{ui.node.branch.solid}">Continuo</th:block></option>
+                    <option value="DASHED"><th:block th:text="#{ui.node.branch.dashed}">Tratteggiato</th:block></option>
+                    <option value="DOTTED"><th:block th:text="#{ui.node.branch.dotted}">Puntinato</th:block></option>
                 </select>
 
-                <label for="branch-width"><th:block th:text="#{ui.spessore.ramo}">Spessore ramo</th:block></label>
+                <label for="branch-width"><th:block th:text="#{ui.node.branch.width}">Spessore ramo</th:block></label>
                 <input id="branch-width" type="range" min="1" max="12" value="4">
 
-                <label for="branch-curve"><th:block th:text="#{ui.tipo.curva.ramo}">Tipo curva ramo</th:block></label>
+                <label for="branch-curve"><th:block th:text="#{ui.node.branch.curve}">Tipo curva ramo</th:block></label>
                 <select id="branch-curve">
-                    <option value="CUBIC"><th:block th:text="#{ui.cubica.molto.morbida}">Cubica (molto morbida)</th:block></option>
-                    <option value="QUADRATIC"><th:block th:text="#{ui.quadratica}">Quadratica</th:block></option>
+                    <option value="CUBIC"><th:block th:text="#{ui.node.branch.cubic}">Cubica (molto morbida)</th:block></option>
+                    <option value="QUADRATIC"><th:block th:text="#{ui.node.branch.quadratic}">Quadratica</th:block></option>
                 </select>
 
-                <label for="node-font-size"><th:block th:text="#{ui.grandezza.testo}">Grandezza testo</th:block></label>
+                <label for="node-font-size"><th:block th:text="#{ui.node.font.size}">Grandezza testo</th:block></label>
                 <input id="node-font-size" type="range" min="14" max="30" value="18">
             </div>
 
             <div id="image-editor-overlay" class="image-editor-overlay side-panel">
-                <h2><th:block th:text="#{ui.immagine.nodo}">Immagine nodo</th:block></h2>
-                <label for="node-image-url"><th:block th:text="#{ui.immagine.link.o.caricamento}">Immagine (link o caricamento)</th:block></label>
-                <input id="node-image-url" type="url" placeholder="https://... oppure data:image/..." th:placeholder="#{ui.https.oppure.data.image}">
+                <h2><th:block th:text="#{ui.image.title}">Immagine nodo</th:block></h2>
+                <label for="node-image-url"><th:block th:text="#{ui.image.source}">Immagine (link o caricamento)</th:block></label>
+                <input id="node-image-url" type="url" placeholder="https://... oppure data:image/..." th:placeholder="#{ui.image.source.placeholder}">
                 <div class="inline-actions image-link-actions">
-                    <button type="button" id="search-node-images-btn" class="secondary-btn small-btn" title="Cerca" aria-label="Cerca" th:title="#{ui.cerca}" th:aria-label="#{ui.cerca}"><span aria-hidden="true">🔍</span></button>
-                    <button type="button" id="clear-image-btn" class="secondary-btn small-btn" title="Rimuovi" aria-label="Rimuovi" th:title="#{ui.rimuovi}" th:aria-label="#{ui.rimuovi}"><span aria-hidden="true">🗑️</span></button>
+                    <button type="button" id="search-node-images-btn" class="secondary-btn small-btn" title="Cerca" aria-label="Cerca" th:title="#{ui.image.search}" th:aria-label="#{ui.image.search}"><span aria-hidden="true">🔍</span></button>
+                    <button type="button" id="clear-image-btn" class="secondary-btn small-btn" title="Rimuovi" aria-label="Rimuovi" th:title="#{ui.image.remove}" th:aria-label="#{ui.image.remove}"><span aria-hidden="true">🗑️</span></button>
                 </div>
                 <output id="image-search-status" aria-live="polite" hidden></output>
-                <label for="node-image-upload"><th:block th:text="#{ui.carica.unimmagine}">Carica un’immagine</th:block></label>
+                <label for="node-image-upload"><th:block th:text="#{ui.image.upload}">Carica un’immagine</th:block></label>
                 <input id="node-image-upload" type="file" accept="image/*">
                 <output id="save-image-status" aria-live="polite"></output>
                 <div class="image-preview-box">
-                    <img id="node-image-preview" alt="Anteprima immagine nodo"  th:alt="#{ui.anteprima.immagine.nodo}"/>
+                    <img id="node-image-preview" alt="Anteprima immagine nodo"  th:alt="#{ui.image.preview}"/>
                 </div>
-                <label for="node-image-zoom"><th:block th:text="#{ui.zoom.immagine}">Zoom immagine</th:block> <output id="node-image-zoom-value" for="node-image-zoom">100%</output></label>
+                <label for="node-image-zoom"><th:block th:text="#{ui.image.zoom}">Zoom immagine</th:block> <output id="node-image-zoom-value" for="node-image-zoom">100%</output></label>
                 <input id="node-image-zoom" type="range" min="100" max="400" step="5" value="100">
                 <section id="node-image-alternatives" class="image-alternatives" aria-labelledby="image-alternatives-title" hidden>
-                    <h3 id="image-alternatives-title"><th:block th:text="#{ui.scegli.unaltra.immagine}">Scegli un’altra immagine</th:block></h3>
-                    <p><th:block th:text="#{ui.le.immagini.gia.usate.da.altri.nodi.non.sono.selezionabili}">Le immagini già usate da altri nodi non sono selezionabili.</th:block></p>
-                    <fieldset id="node-image-candidates" class="image-candidates" aria-label="Immagini Wikimedia disponibili" th:aria-label="#{ui.immagini.wikimedia.disponibili}"></fieldset>
+                    <h3 id="image-alternatives-title"><th:block th:text="#{ui.image.alternatives.title}">Scegli un’altra immagine</th:block></h3>
+                    <p><th:block th:text="#{ui.image.alternatives.help}">Le immagini già usate da altri nodi non sono selezionabili.</th:block></p>
+                    <fieldset id="node-image-candidates" class="image-candidates" aria-label="Immagini Wikimedia disponibili" th:aria-label="#{ui.image.alternatives.label}"></fieldset>
                 </section>
             </div>
         </section>
@@ -202,12 +202,12 @@
 
 <dialog id="app-dialog" class="app-dialog" aria-labelledby="app-dialog-title">
     <div class="app-dialog-card">
-        <h3 id="app-dialog-title"><th:block th:text="#{ui.titolo.finestra.di.dialogo}">Titolo finestra di dialogo</th:block></h3>
+        <h3 id="app-dialog-title"><th:block th:text="#{ui.dialog.title}">Titolo finestra di dialogo</th:block></h3>
         <p id="app-dialog-message"></p>
         <input id="app-dialog-input" type="text" maxlength="280" class="hidden" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message" />
         <div class="app-dialog-actions">
-            <button type="button" id="app-dialog-cancel" class="secondary-btn"><th:block th:text="#{ui.annulla}">Annulla</th:block></button>
-            <button type="button" id="app-dialog-confirm"><th:block th:text="#{ui.conferma}">Conferma</th:block></button>
+            <button type="button" id="app-dialog-cancel" class="secondary-btn"><th:block th:text="#{ui.dialog.cancel}">Annulla</th:block></button>
+            <button type="button" id="app-dialog-confirm"><th:block th:text="#{ui.dialog.confirm}">Conferma</th:block></button>
         </div>
     </div>
 </dialog>

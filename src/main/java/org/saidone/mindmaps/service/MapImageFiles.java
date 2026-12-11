@@ -43,7 +43,7 @@ public class MapImageFiles {
     }
 
     public Path resolve(String fileName) {
-        if (fileName == null) throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.immagine.non.disponibile"));
+        if (fileName == null) throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.image.unavailable"));
         val path = baseDirectory().resolve(fileName).normalize();
         if (!path.startsWith(baseDirectory())) throw new ResponseStatusException(NOT_FOUND);
         return path;
@@ -56,7 +56,7 @@ public class MapImageFiles {
             case "image/gif" -> ".gif";
             case "image/webp" -> ".webp";
             case "image/svg+xml" -> ".svg";
-            default -> throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.formato.immagine.non.supportato2"));
+            default -> throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.image.format.invalid"));
         };
         val fileName = String.format("%s%s", UUID.fromString(id), extension);
         val destination = resolve(fileName);
@@ -69,7 +69,7 @@ public class MapImageFiles {
             writeAtomically(id, data, destination);
             return fileName;
         } catch (IOException ex) {
-            throw new ResponseStatusException(INTERNAL_SERVER_ERROR, Messages.text("backend.non.riesco.a.salvare.il.file.immagine.sul.server"), ex);
+            throw new ResponseStatusException(INTERNAL_SERVER_ERROR, Messages.text("backend.image.write.failed"), ex);
         }
     }
 
@@ -93,7 +93,7 @@ public class MapImageFiles {
 
     public Resource load(String fileName) {
         val path = resolve(fileName);
-        if (!Files.isRegularFile(path) || !Files.isReadable(path)) throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.file.immagine.non.disponibile"));
+        if (!Files.isRegularFile(path) || !Files.isReadable(path)) throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.image.file.missing"));
         return new FileSystemResource(path);
     }
 }

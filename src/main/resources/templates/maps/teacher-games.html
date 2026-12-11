@@ -23,7 +23,7 @@
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><th:block th:text="#{ui.le.nostre.avventure.giochi.delle.immagini}">Le nostre avventure — Giochi delle immagini</th:block></title>
+    <title><th:block th:text="#{ui.gallery.page.title}">Le nostre avventure — Giochi delle immagini</th:block></title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/map-game.css}">
     <th:block th:replace="~{fragments/i18n :: scripts}"></th:block>
@@ -33,26 +33,26 @@
 <main class="game-page">
     <header class="game-hero">
         <div class="game-hero-copy">
-            <span class="game-eyebrow"><th:block th:text="#{ui.le.nostre.avventure}">✦ LE NOSTRE AVVENTURE</th:block></span>
-            <h1><th:block th:text="#{ui.oggi.a.cosa.giochiamo}">Oggi a cosa giochiamo?</th:block></h1>
-            <p><th:block th:text="#{ui.scegli.una.mappa.e.parti.alla.scoperta.delle.immagini}">Scegli una mappa e parti alla scoperta delle immagini!</th:block></p>
+            <span class="game-eyebrow"><th:block th:text="#{ui.gallery.section}">✦ LE NOSTRE AVVENTURE</th:block></span>
+            <h1><th:block th:text="#{ui.gallery.title}">Oggi a cosa giochiamo?</th:block></h1>
+            <p><th:block th:text="#{ui.gallery.help}">Scegli una mappa e parti alla scoperta delle immagini!</th:block></p>
         </div>
         <div class="game-hero-art" aria-hidden="true"><span class="game-mascot">🐰</span></div>
     </header>
-    <nav class="teacher-games" aria-label="Scegli un gioco" th:if="${!games.isEmpty()}" th:aria-label="#{ui.scegli.un.gioco}">
+    <nav class="teacher-games" aria-label="Scegli un gioco" th:if="${!games.isEmpty()}" th:aria-label="#{ui.gallery.choose}">
         <a class="teacher-game" th:each="game : ${games}" th:href="@{/play/{token}(token=${game.token},start=true)}">
             <span class="teacher-game-icon" aria-hidden="true">
                 <img th:if="${game.imageUri != null}" th:src="${game.imageUri}" alt="" width="96" height="96" loading="lazy" decoding="async">
                 <span class="teacher-game-fallback" th:hidden="${game.imageUri != null}">🧩</span>
             </span>
             <span class="teacher-game-title" th:text="${game.title}">La nostra mappa</span>
-            <span class="teacher-game-action" aria-hidden="true"><th:block th:text="#{ui.giochiamo2}">Giochiamo! →</th:block></span>
+            <span class="teacher-game-action" aria-hidden="true"><th:block th:text="#{ui.gallery.play}">Giochiamo! →</th:block></span>
         </a>
     </nav>
-    <section class="game-welcome" th:if="${games.isEmpty()}" aria-label="Giochi in preparazione" th:aria-label="#{ui.giochi.in.preparazione}">
+    <section class="game-welcome" th:if="${games.isEmpty()}" aria-label="Giochi in preparazione" th:aria-label="#{ui.gallery.empty.label}">
         <span aria-hidden="true">🎒</span>
-        <h2><th:block th:text="#{ui.le.avventure.stanno.arrivando}">Le avventure stanno arrivando!</th:block></h2>
-        <p><th:block th:text="#{ui.la.maestra.sta.preparando.i.giochi.torna.presto.a.esplorare}">La maestra sta preparando i giochi. Torna presto a esplorare!</th:block></p>
+        <h2><th:block th:text="#{ui.gallery.empty.title}">Le avventure stanno arrivando!</th:block></h2>
+        <p><th:block th:text="#{ui.gallery.empty.help}">La maestra sta preparando i giochi. Torna presto a esplorare!</th:block></p>
     </section>
 </main>
 <script th:src="@{/js/teacher-games.js}"></script>

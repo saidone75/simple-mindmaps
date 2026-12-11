@@ -25,7 +25,7 @@
 
     async function request(url, options = {}, {
         format = 'json', messages = {}, sessionStatuses = [401], serverMessages = false,
-        sessionMessage = globalThis.MindMapI18n.t('js.la.sessione.e.scaduta.accedi.di.nuovo.prima.di.continuare.conserv'),
+        sessionMessage = globalThis.MindMapI18n.t('js.session.expired'),
         httpErrorMessage
     } = {}) {
         let response;
@@ -41,17 +41,17 @@
             response = await fetch(url, { ...options, headers });
         } catch (error) {
             if (error.name === 'AbortError') throw error;
-            throw new Error(globalThis.MindMapI18n.t('js.connessione.al.server.non.riuscita.le.modifiche.potrebbero.non.es'));
+            throw new Error(globalThis.MindMapI18n.t('js.connection.failed'));
         }
         if (response.redirected || sessionStatuses.includes(response.status)) throw httpError(sessionMessage, 401);
         if (!response.ok) {
             const body = serverMessages ? await response.json().catch(() => ({})) : {};
             throw httpError(messages[response.status] || body?.detail || body?.message || httpErrorMessage
-                || globalThis.MindMapI18n.t('js.operazione.non.riuscita.http.0.riprova.le.modifiche.potrebbero.no', response.status), response.status);
+                || globalThis.MindMapI18n.t('js.http.failed', response.status), response.status);
         }
         const contentType = response.headers.get('Content-Type') || '';
         if (format === 'empty') {
-            if (contentType.includes('text/html')) throw new Error(globalThis.MindMapI18n.t('js.risposta.inattesa.dal.server.verifica.laccesso.e.riprova'));
+            if (contentType.includes('text/html')) throw new Error(globalThis.MindMapI18n.t('js.response.unexpected'));
             return undefined;
         }
         let expected;
@@ -72,13 +72,13 @@
             default:
                 expected = /application\/pdf/i;
         }
-        if (!expected.test(contentType)) throw new Error(globalThis.MindMapI18n.t('js.risposta.inattesa.dal.server.verifica.laccesso.e.riprova'));
+        if (!expected.test(contentType)) throw new Error(globalThis.MindMapI18n.t('js.response.unexpected'));
         try {
             const result = format === 'json' ? await response.json() : await response.blob();
             if (format === 'json' && (!result || typeof result !== 'object' || Array.isArray(result))) throw new Error('Invalid response');
             return result;
         } catch {
-            throw new Error(globalThis.MindMapI18n.t('js.risposta.del.server.incompleta.o.non.valida.controlla.la.connessi'));
+            throw new Error(globalThis.MindMapI18n.t('js.response.incomplete'));
         }
     }
 

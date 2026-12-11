@@ -64,7 +64,7 @@ public class MapGenerationTaskService {
     public Progress start(MapGenerationRequestDto request, String owner) {
         currentUser.requireAi();
         if (request.getTopic() == null || request.getTopic().isBlank()) {
-            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.inserisci.un.argomento.per.la.mappa"));
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.generation.topic.required"));
         }
         return start(owner, progress -> generation.generateMindMap(request, progress),
                 (map, progress) -> maps.createFromGeneratedMap(map, Boolean.TRUE.equals(request.getIncludeWikimediaImages()), progress));
@@ -93,7 +93,7 @@ public class MapGenerationTaskService {
             }));
         } catch (TaskRejectedException ex) {
             tasks.invalidate(task.id);
-            throw new ResponseStatusException(TOO_MANY_REQUESTS, Messages.text("backend.ci.sono.gia.molte.mappe.in.preparazione.riprova.tra.poco"));
+            throw new ResponseStatusException(TOO_MANY_REQUESTS, Messages.text("backend.generation.busy"));
         }
         return task.progress.get();
     }
@@ -101,7 +101,7 @@ public class MapGenerationTaskService {
     public Progress get(UUID id, String owner) {
         val task = tasks.getIfPresent(id);
         if (task == null || !task.owner.equalsIgnoreCase(owner)) {
-            throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.attivita.non.trovata.o.scaduta"));
+            throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.generation.task.missing"));
         }
         return task.progress.get();
     }
@@ -113,11 +113,11 @@ public class MapGenerationTaskService {
             val generated = generateMap.apply(task::update);
             val map = saveMap.apply(generated, task::update);
             val total = generated.getNodes().size();
-            task.progress.set(new Progress(task.id, Status.COMPLETED, Messages.text("backend.la.mappa.e.pronta.sto.aprendo.leditor"), total, total, map.getId()));
+            task.progress.set(new Progress(task.id, Status.COMPLETED, Messages.text("backend.generation.ready"), total, total, map.getId()));
             log.info("Mappa creata | task={} | mapId={}", task.id, map.getId());
         } catch (RuntimeException ex) {
             task.progress.updateAndGet(previous -> new Progress(task.id, Status.FAILED,
-                    Messages.text("backend.non.sono.riuscito.a.completare.la.mappa.riprova.tra.poco"), previous.completedNodes(), previous.totalNodes(), null));
+                    Messages.text("backend.generation.failed"), previous.completedNodes(), previous.totalNodes(), null));
             log.error("Creazione mappa non riuscita | task={}", task.id, ex);
         }
     }
@@ -145,7 +145,7 @@ public class MapGenerationTaskService {
 
         private Task(String owner) {
             this.owner = owner;
-            this.progress = new AtomicReference<>(new Progress(id, Status.QUEUED, Messages.text("backend.la.richiesta.e.in.attesa.iniziero.appena.possibile"), 0, 0, null));
+            this.progress = new AtomicReference<>(new Progress(id, Status.QUEUED, Messages.text("backend.generation.queued"), 0, 0, null));
         }
 
         private void update(String activity, int completedNodes, int totalNodes) {

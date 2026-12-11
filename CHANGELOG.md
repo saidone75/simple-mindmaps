@@ -7,6 +7,10 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Changed
+
+- Chiavi delle traduzioni rinominate con identificatori brevi e semantici, organizzati per funzione; aggiornati tutti i riferimenti senza modificare i testi tradotti.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

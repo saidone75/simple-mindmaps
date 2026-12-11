@@ -130,7 +130,7 @@ class OpenAiMindMapClient {
             responseFormat = responseFormat("mindmap_dto_request", MIND_MAP_JSON_SCHEMA);
             photoResponseFormat = responseFormat("mindmap_photo_transcription", PHOTO_MAP_JSON_SCHEMA);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException(Messages.text("backend.schema.json.di.openai.non.valido"), e);
+            throw new IllegalStateException(Messages.text("backend.ai.schema.invalid"), e);
         }
     }
 
@@ -149,7 +149,7 @@ class OpenAiMindMapClient {
 
     private MindMapDto requestMindMap(String systemPrompt, Object userContent, Map<String, Object> format) {
         if (!StringUtils.hasText(apiKey)) {
-            throw new IllegalStateException(Messages.text("backend.chiave.api.di.openai.non.configurata.imposta.app.openai.api.key"));
+            throw new IllegalStateException(Messages.text("backend.ai.key.missing"));
         }
 
         val payload = Map.of(
@@ -174,7 +174,7 @@ class OpenAiMindMapClient {
             return objectMapper.readValue(rawJson, MindMapDto.class);
         } catch (Exception e) {
             log.error("Risposta OpenAI non valida (tipo errore: {}).", e.getClass().getSimpleName());
-            throw new IllegalStateException(Messages.text("backend.la.risposta.di.openai.non.e.valida.o.e.incompleta"));
+            throw new IllegalStateException(Messages.text("backend.ai.response.invalid"));
         }
     }
 

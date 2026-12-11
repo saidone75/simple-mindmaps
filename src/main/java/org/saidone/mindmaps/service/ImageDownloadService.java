@@ -111,11 +111,11 @@ public class ImageDownloadService {
                     val status = response.getCode();
                     if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                         val location = response.getFirstHeader("Location");
-                        if (location == null) throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.il.sito.non.ha.fornito.unimmagine.scaricabile"));
+                        if (location == null) throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.image.missing"));
                         return new Result(location.getValue(), null);
                     }
                     if (status != 200 || response.getEntity() == null) {
-                        throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.il.sito.non.consente.di.scaricare.questa.immagine"));
+                        throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.forbidden"));
                     }
                     val entity = response.getEntity();
                     if (entity.getContentLength() > MAX_BYTES) throw tooLarge();
@@ -130,19 +130,19 @@ public class ImageDownloadService {
                     continue;
                 }
                 val type = tika.detect(result.data());
-                if (!IMAGE_TYPES.contains(type)) throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.formato.immagine.non.supportato"));
+                if (!IMAGE_TYPES.contains(type)) throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.image.format.unsupported"));
                 return new Download(result.data(), type);
             }
-            throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.il.sito.reindirizza.troppe.volte.la.richiesta"));
+            throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.redirects"));
         } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.usa.un.link.http.o.https.valido"));
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.download.url.invalid"));
         } catch (IOException ex) {
-            throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.non.riesco.a.scaricare.limmagine.controlla.il.link.e.riprova"));
+            throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.failed"));
         }
     }
 
     private static ResponseStatusException tooLarge() {
-        return new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.limmagine.supera.il.limite.di.25.mb"));
+        return new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.download.tooLarge"));
     }
 
     private static void validateUri(URI uri) throws UnknownHostException {
@@ -150,7 +150,7 @@ public class ImageDownloadService {
         if (uri.getHost() == null || uri.getUserInfo() != null
                 || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
                 || (uri.getPort() != -1 && uri.getPort() != ("https".equalsIgnoreCase(scheme) ? 443 : 80))) {
-            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.usa.un.link.http.o.https.pubblico.senza.credenziali"));
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.download.url.public"));
         }
         // Literal IPs may bypass the HTTP client's DNS resolver.
         if (uri.getHost().contains(":") || uri.getHost().matches("[0-9.]+")) {

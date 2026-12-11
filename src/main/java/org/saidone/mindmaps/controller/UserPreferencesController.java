@@ -84,11 +84,11 @@ public class UserPreferencesController {
         currentUser.requireManager();
         try {
             action.run();
-            redirect.addFlashAttribute("userMessage", Messages.text("backend.operazione.completata"));
+            redirect.addFlashAttribute("userMessage", Messages.text("backend.operation.complete"));
         } catch (IllegalArgumentException exception) {
             redirect.addFlashAttribute("userError", exception.getMessage());
         } catch (DataIntegrityViolationException exception) {
-            redirect.addFlashAttribute("userError", Messages.text("backend.operazione.non.riuscita.nome.utente.gia.presente.o.dati.modificat"));
+            redirect.addFlashAttribute("userError", Messages.text("backend.user.operation.failed"));
         }
         return "redirect:/preferences#users";
     }

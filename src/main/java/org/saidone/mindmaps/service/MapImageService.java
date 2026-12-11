@@ -64,11 +64,11 @@ public class MapImageService {
         val current = ownedNode(nodeId, owner.getUsername());
         val source = current.getImageUri();
         if (!Objects.equals(source, expectedSource)) {
-            throw new ResponseStatusException(CONFLICT, Messages.text("backend.limmagine.del.nodo.e.cambiata.ricarica.la.mappa.e.riprova"));
+            throw new ResponseStatusException(CONFLICT, Messages.text("backend.image.source.changed"));
         }
         if (source != null && source.matches("/images/[a-f0-9-]{36}")) return mapper.toDto(current);
         if (source == null || !(source.startsWith("https://") || source.startsWith("http://"))) {
-            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.scegli.prima.unimmagine.con.un.link.http.o.https"));
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.image.url.required"));
         }
         // Network access happens before opening the SQLite write transaction.
         val downloaded = normalizer.normalize(downloads.download(source));
@@ -80,7 +80,7 @@ public class MapImageService {
         return new TransactionTemplate(transactions).execute(status -> {
             val node = ownedNode(nodeId, owner.getUsername());
             if (!source.equals(node.getImageUri())) {
-                throw new ResponseStatusException(CONFLICT, Messages.text("backend.limmagine.del.nodo.e.cambiata.ricarica.la.mappa.e.riprova"));
+                throw new ResponseStatusException(CONFLICT, Messages.text("backend.image.source.changed"));
             }
             images.save(image);
             val reference = "/images/" + image.getId();

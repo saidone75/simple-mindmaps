@@ -38,18 +38,18 @@ public class CurrentUserService {
     public AppUser getCurrentUser() {
         val authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(UNAUTHORIZED, Messages.text("backend.utente.non.autenticato"));
+            throw new ResponseStatusException(UNAUTHORIZED, Messages.text("backend.user.unauthenticated"));
         }
         return appUserRepository.findByUsernameIgnoreCase(authentication.getName()).filter(AppUser::isEnabled)
-                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, Messages.text("backend.utente.non.trovato")));
+                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, Messages.text("backend.user.missing")));
     }
     public AppUser requireManager() {
         val user = getCurrentUser();
-        if (!user.isManager()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, Messages.text("backend.operazione.riservata.agli.amministratori"));
+        if (!user.isManager()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, Messages.text("backend.user.manager.required"));
         return user;
     }
 
     public void requireAi() {
-        if (!getCurrentUser().isAiEnabled()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, Messages.text("backend.generazione.ai.non.abilitata.per.questo.account"));
+        if (!getCurrentUser().isAiEnabled()) throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, Messages.text("backend.user.ai.forbidden"));
     }
 }

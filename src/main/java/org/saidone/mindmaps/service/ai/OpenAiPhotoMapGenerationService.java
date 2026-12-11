@@ -91,17 +91,17 @@ public class OpenAiPhotoMapGenerationService {
     public MediaType detectPhotoType(byte[] photo) {
         val type = tika.detect(photo);
         if (!PHOTO_TYPES.contains(type)) {
-            throw new IllegalArgumentException(Messages.text("backend.la.foto.deve.essere.in.formato.jpeg.png.o.webp"));
+            throw new IllegalArgumentException(Messages.text("backend.photo.format"));
         }
         return MediaType.parseMediaType(type);
     }
 
     public MindMapDto generateMindMap(byte[] photo, MediaType mediaType) {
         if (photo == null || photo.length == 0) {
-            throw new IllegalArgumentException(Messages.text("backend.la.foto.e.vuota"));
+            throw new IllegalArgumentException(Messages.text("backend.photo.empty"));
         }
         if (mediaType == null || !PHOTO_TYPES.contains(mediaType.toString())) {
-            throw new IllegalArgumentException(Messages.text("backend.la.foto.deve.essere.in.formato.jpeg.png.o.webp"));
+            throw new IllegalArgumentException(Messages.text("backend.photo.format"));
         }
 
         val dataUrl = String.format("data:%s;base64,%s", mediaType, Base64.getEncoder().encodeToString(photo));
@@ -110,16 +110,16 @@ public class OpenAiPhotoMapGenerationService {
         ));
         if (map == null || map.getTitle() == null || map.getTitle().isBlank()
                 || map.getNodes() == null || map.getNodes().isEmpty()) {
-            throw new IllegalStateException(Messages.text("backend.nella.foto.non.e.stata.riconosciuta.una.mappa.leggibile"));
+            throw new IllegalStateException(Messages.text("backend.photo.unreadable"));
         }
         for (int i = 0; i < map.getNodes().size(); i++) {
             val node = map.getNodes().get(i);
             if (node == null || node.getText() == null || node.getText().isBlank()) {
-                throw new IllegalStateException(Messages.text("backend.la.trascrizione.contiene.un.nodo.senza.testo"));
+                throw new IllegalStateException(Messages.text("backend.photo.node.empty"));
             }
             val parent = node.getParentId();
             if (parent != null && (parent < 0 || parent >= i)) {
-                throw new IllegalStateException(Messages.text("backend.la.trascrizione.contiene.un.collegamento.non.valido"));
+                throw new IllegalStateException(Messages.text("backend.photo.parent.invalid"));
             }
         }
         return map;

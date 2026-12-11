@@ -30,51 +30,51 @@
 <main class="page-shell">
     <header class="hero-card">
         <div>
-            <h1><th:block th:text="#{ui.preferenze.utente}">Preferenze utente</th:block></h1>
+            <h1><th:block th:text="#{ui.preferences.title}">Preferenze utente</th:block></h1>
             <p th:text="${username}">utente</p>
         </div>
-        <a class="secondary-btn small-btn" th:href="@{/maps}"><th:block th:text="#{ui.torna.alle.mappe}">Torna alle mappe</th:block></a>
+        <a class="secondary-btn small-btn" th:href="@{/maps}"><th:block th:text="#{ui.maps.back}">Torna alle mappe</th:block></a>
     </header>
     <section class="section-card form-card" aria-labelledby="password-title">
         <div class="section-intro">
-            <h2 id="password-title"><th:block th:text="#{ui.cambia.password}">Cambia password</th:block></h2>
-            <p><th:block th:text="#{ui.usa.almeno.8.caratteri.dopo.il.salvataggio.dovrai.accedere.di.nuo}">Usa almeno 8 caratteri. Dopo il salvataggio dovrai accedere di nuovo.</th:block></p>
+            <h2 id="password-title"><th:block th:text="#{ui.password.change}">Cambia password</th:block></h2>
+            <p><th:block th:text="#{ui.password.help}">Usa almeno 8 caratteri. Dopo il salvataggio dovrai accedere di nuovo.</th:block></p>
         </div>
         <p th:if="${passwordError}" class="field-error" id="password-error" role="alert" th:text="${passwordError}"></p>
         <form th:action="@{/preferences/password}" method="post" class="home-form">
             <div class="form-field">
-                <label for="current-password"><th:block th:text="#{ui.password.attuale}">Password attuale</th:block></label>
+                <label for="current-password"><th:block th:text="#{ui.password.current}">Password attuale</th:block></label>
                 <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
             </div>
             <div class="form-field">
-                <label for="new-password"><th:block th:text="#{ui.nuova.password}">Nuova password</th:block></label>
+                <label for="new-password"><th:block th:text="#{ui.password.new}">Nuova password</th:block></label>
                 <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
             </div>
             <div class="form-field">
-                <label for="confirmation"><th:block th:text="#{ui.conferma.nuova.password}">Conferma nuova password</th:block></label>
+                <label for="confirmation"><th:block th:text="#{ui.password.confirm}">Conferma nuova password</th:block></label>
                 <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
             </div>
-            <div class="form-actions"><button type="submit"><th:block th:text="#{ui.salva.password}">Salva password</th:block></button></div>
+            <div class="form-actions"><button type="submit"><th:block th:text="#{ui.password.save}">Salva password</th:block></button></div>
         </form>
     </section>
     <details th:if="${account.manager}" id="users" class="section-card form-card users-panel" th:open="${userMessage != null or userError != null}">
-        <summary class="users-heading"><span aria-hidden="true">👥</span><span><strong><th:block th:text="#{ui.gestione.utenti}">Gestione utenti</th:block></strong><span><th:block th:text="#{ui.crea.account.e.gestisci.accesso.permessi.e.generazione.ai}">Crea account e gestisci accesso, permessi e generazione AI.</th:block></span></span></summary>
+        <summary class="users-heading"><span aria-hidden="true">👥</span><span><strong><th:block th:text="#{ui.users.manage}">Gestione utenti</th:block></strong><span><th:block th:text="#{ui.users.help}">Crea account e gestisci accesso, permessi e generazione AI.</th:block></span></span></summary>
         <div class="users-content">
         <output th:if="${userMessage}" class="flash-ok" th:text="${userMessage}"></output>
         <p th:if="${userError}" class="field-error" role="alert" th:text="${userError}"></p>
-        <h3><th:block th:text="#{ui.crea.utente}">Crea utente</th:block></h3>
+        <h3><th:block th:text="#{ui.user.create}">Crea utente</th:block></h3>
         <form th:action="@{/preferences/users/create}" method="post" class="home-form">
             <div class="form-field">
-                <label for="create-username"><th:block th:text="#{ui.nome.utente}">Nome utente</th:block></label>
+                <label for="create-username"><th:block th:text="#{ui.user.name}">Nome utente</th:block></label>
                 <input id="create-username" name="username" type="text" autocomplete="off" minlength="3" maxlength="80" pattern="[a-zA-Z0-9._@-]+" required>
             </div>
             <div class="form-field">
-                <label for="create-password"><th:block th:text="#{ui.password.iniziale}">Password iniziale</th:block></label>
+                <label for="create-password"><th:block th:text="#{ui.user.password.initial}">Password iniziale</th:block></label>
                 <input id="create-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
             </div>
-            <div class="form-actions"><button type="submit"><th:block th:text="#{ui.crea.utente}">Crea utente</th:block></button></div>
+            <div class="form-actions"><button type="submit"><th:block th:text="#{ui.user.create}">Crea utente</th:block></button></div>
         </form>
-        <h3><th:block th:text="#{ui.utenti}">Utenti</th:block></h3>
+        <h3><th:block th:text="#{ui.users.title}">Utenti</th:block></h3>
         <details th:each="user : ${users}" class="section-card user-card">
             <summary><strong th:text="${user.username}">utente</strong><span class="user-status">
                 <span th:text="#{${'role.' + user.role.name()}}">Ruolo</span>
@@ -84,27 +84,27 @@
             <th:block th:if="${user.id != account.id and (account.role.name() == 'ADMIN' or user.role.name() != 'ADMIN')}">
                 <form th:action="@{/preferences/users/{id}/update(id=${user.id})}" method="post" class="home-form">
                     <div class="checkbox-group">
-                    <label class="checkbox-label"><input type="checkbox" role="switch" aria-checked="false" th:attr="aria-checked=${user.enabled}" name="enabled" value="true" th:checked="${user.enabled}"> <span><th:block th:text="#{ui.account.abilitato}">Account abilitato</th:block><small class="user-status"><th:block th:text="#{ui.disattiva.per.bloccare.laccesso.conservando.account.e.mappe}">Disattiva per bloccare l’accesso, conservando account e mappe.</th:block></small></span></label>
-                    <label class="checkbox-label"><input type="checkbox" role="switch" aria-checked="false" th:attr="aria-checked=${user.aiEnabled}" name="aiEnabled" value="true" th:checked="${user.aiEnabled}"> <th:block th:text="#{ui.generazione.ai.abilitata}">Generazione AI abilitata</th:block></label>
-                    <label class="checkbox-label" th:if="${user.role.name() != 'ADMIN'}"><input type="checkbox" role="switch" aria-checked="false" th:attr="aria-checked=${user.role.name() == 'CO_ADMIN'}" name="coAdmin" value="true" th:checked="${user.role.name() == 'CO_ADMIN'}"> <th:block th:text="#{ui.co.amministratore}">Co-amministratore</th:block></label>
+                    <label class="checkbox-label"><input type="checkbox" role="switch" aria-checked="false" th:attr="aria-checked=${user.enabled}" name="enabled" value="true" th:checked="${user.enabled}"> <span><th:block th:text="#{ui.user.enabled}">Account abilitato</th:block><small class="user-status"><th:block th:text="#{ui.user.block.help}">Disattiva per bloccare l’accesso, conservando account e mappe.</th:block></small></span></label>
+                    <label class="checkbox-label"><input type="checkbox" role="switch" aria-checked="false" th:attr="aria-checked=${user.aiEnabled}" name="aiEnabled" value="true" th:checked="${user.aiEnabled}"> <th:block th:text="#{ui.user.ai.enabled}">Generazione AI abilitata</th:block></label>
+                    <label class="checkbox-label" th:if="${user.role.name() != 'ADMIN'}"><input type="checkbox" role="switch" aria-checked="false" th:attr="aria-checked=${user.role.name() == 'CO_ADMIN'}" name="coAdmin" value="true" th:checked="${user.role.name() == 'CO_ADMIN'}"> <th:block th:text="#{ui.user.coAdmin}">Co-amministratore</th:block></label>
                     </div>
-                    <div class="form-actions"><button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.salva.permessi}">Salva permessi</th:block></button></div>
+                    <div class="form-actions"><button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.user.permissions.save}">Salva permessi</th:block></button></div>
                 </form>
                 <details>
-                    <summary><th:block th:text="#{ui.reimposta.password}">Reimposta password</th:block></summary>
+                    <summary><th:block th:text="#{ui.user.password.reset}">Reimposta password</th:block></summary>
                     <form th:action="@{/preferences/users/{id}/password(id=${user.id})}" method="post" class="home-form">
-                        <label for="reset-password" th:for="|reset-password-${user.id}|"><th:block th:text="#{ui.nuova.password}">Nuova password</th:block></label>
+                        <label for="reset-password" th:for="|reset-password-${user.id}|"><th:block th:text="#{ui.password.new}">Nuova password</th:block></label>
                         <input id="reset-password" th:id="|reset-password-${user.id}|" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
-                        <div class="form-actions"><button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.reimposta.password}">Reimposta password</th:block></button></div>
+                        <div class="form-actions"><button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.user.password.reset}">Reimposta password</th:block></button></div>
                     </form>
                 </details>
                 <details>
-                    <summary><th:block th:text="#{ui.cancella.utente}">Cancella utente</th:block></summary>
-                    <p><th:block th:text="#{ui.verranno.eliminate.anche.tutte.le.mappe.dellutente.e.le.relative}">Verranno eliminate anche tutte le mappe dell’utente e le relative pubblicazioni. L’operazione è definitiva.</th:block></p>
+                    <summary><th:block th:text="#{ui.user.delete}">Cancella utente</th:block></summary>
+                    <p><th:block th:text="#{ui.user.delete.warning}">Verranno eliminate anche tutte le mappe dell’utente e le relative pubblicazioni. L’operazione è definitiva.</th:block></p>
                     <form th:action="@{/preferences/users/{id}/delete(id=${user.id})}" method="post" class="home-form">
-                        <label for="delete-user" th:for="|delete-user-${user.id}|"><th:block th:text="#{ui.scrivi.il.nome.utente.per.confermare}">Scrivi il nome utente per confermare</th:block></label>
+                        <label for="delete-user" th:for="|delete-user-${user.id}|"><th:block th:text="#{ui.user.delete.confirm}">Scrivi il nome utente per confermare</th:block></label>
                         <input id="delete-user" th:id="|delete-user-${user.id}|" name="confirmation" type="text" autocomplete="off" required>
-                        <div class="form-actions"><button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.cancella.definitivamente}">Cancella definitivamente</th:block></button></div>
+                        <div class="form-actions"><button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.user.delete.permanent}">Cancella definitivamente</th:block></button></div>
                     </form>
                 </details>
             </th:block>
