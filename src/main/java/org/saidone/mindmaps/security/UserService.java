@@ -42,7 +42,7 @@ public class UserService {
         val normalizedUsername = normalizeUsername(username);
         validatePassword(rawPassword);
         if (appUserRepository.existsByUsernameIgnoreCase(normalizedUsername)) {
-            throw new IllegalArgumentException(Messages.text("backend.username.gia.esistente"));
+            throw new IllegalArgumentException(Messages.text("backend.user.name.taken"));
         }
 
         val user = new AppUser();
@@ -56,14 +56,14 @@ public class UserService {
     public void changePassword(String currentPassword, String newPassword, String confirmation) {
         val user = currentUserService.getCurrentUser();
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
-            throw new IllegalArgumentException(Messages.text("backend.la.password.attuale.non.e.corretta"));
+            throw new IllegalArgumentException(Messages.text("backend.password.incorrect"));
         }
         validatePassword(newPassword);
         if (!newPassword.equals(confirmation)) {
-            throw new IllegalArgumentException(Messages.text("backend.la.conferma.non.corrisponde.alla.nuova.password"));
+            throw new IllegalArgumentException(Messages.text("backend.password.mismatch"));
         }
         if (passwordEncoder.matches(newPassword, user.getPassword())) {
-            throw new IllegalArgumentException(Messages.text("backend.scegli.una.password.diversa.da.quella.attuale"));
+            throw new IllegalArgumentException(Messages.text("backend.password.unchanged"));
         }
         user.setSessionVersion(user.getSessionVersion() + 1);
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -98,7 +98,7 @@ public class UserService {
         val user = managedTarget(id, actor);
         if (user.getRole() == AppUser.Role.ADMIN && !enabled
                 && appUserRepository.countByRoleAndEnabledTrue(AppUser.Role.ADMIN) <= 1) {
-            throw new IllegalArgumentException(Messages.text("backend.non.puoi.bloccare.lultimo.amministratore"));
+            throw new IllegalArgumentException(Messages.text("backend.user.lastAdmin.block"));
         }
         if (user.isEnabled() != enabled) user.setSessionVersion(user.getSessionVersion() + 1);
         user.setEnabled(enabled);
@@ -121,10 +121,10 @@ public class UserService {
     public void deleteUser(Long id, String confirmation) {
         val actor = currentUserService.requireManager();
         val user = managedTarget(id, actor);
-        if (!user.getUsername().equals(confirmation)) throw new IllegalArgumentException(Messages.text("backend.conferma.la.cancellazione.scrivendo.il.nome.utente"));
+        if (!user.getUsername().equals(confirmation)) throw new IllegalArgumentException(Messages.text("backend.user.delete.confirm"));
         if (user.getRole() == AppUser.Role.ADMIN && user.isEnabled()
                 && appUserRepository.countByRoleAndEnabledTrue(AppUser.Role.ADMIN) <= 1) {
-            throw new IllegalArgumentException(Messages.text("backend.non.puoi.cancellare.lultimo.amministratore"));
+            throw new IllegalArgumentException(Messages.text("backend.user.lastAdmin.delete"));
         }
         for (val map : maps.findByOwnerUsernameIgnoreCaseOrderByUpdatedAtDesc(user.getUsername())) {
             nodes.deleteByMapId(map.getId());
@@ -134,34 +134,34 @@ public class UserService {
     }
 
     private AppUser managedTarget(Long id, AppUser actor) {
-        if (actor.getId().equals(id)) throw new IllegalArgumentException(Messages.text("backend.usa.il.cambio.password.personale.le.operazioni.amministrative.son"));
-        val user = appUserRepository.findById(id).orElseThrow(() -> new IllegalArgumentException(Messages.text("backend.utente.non.trovato2")));
+        if (actor.getId().equals(id)) throw new IllegalArgumentException(Messages.text("backend.user.self.manage"));
+        val user = appUserRepository.findById(id).orElseThrow(() -> new IllegalArgumentException(Messages.text("backend.user.notFound")));
         if (actor.getRole() == AppUser.Role.CO_ADMIN && user.getRole() == AppUser.Role.ADMIN) {
-            throw new IllegalArgumentException(Messages.text("backend.un.co.amministratore.non.puo.modificare.un.amministratore"));
+            throw new IllegalArgumentException(Messages.text("backend.user.admin.protected"));
         }
         return user;
     }
 
     private String normalizeUsername(String username) {
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException(Messages.text("backend.username.obbligatorio"));
+            throw new IllegalArgumentException(Messages.text("backend.user.name.required"));
         }
         val normalized = username.trim().toLowerCase(java.util.Locale.ROOT);
         if (normalized.length() < 3 || normalized.length() > 80) {
-            throw new IllegalArgumentException(Messages.text("backend.username.length"));
+            throw new IllegalArgumentException(Messages.text("backend.user.name.length"));
         }
         if (!normalized.matches("[a-z0-9._@-]+")) {
-            throw new IllegalArgumentException(Messages.text("backend.lo.username.contiene.caratteri.non.validi"));
+            throw new IllegalArgumentException(Messages.text("backend.user.name.invalid"));
         }
         return normalized;
     }
 
     private void validatePassword(String rawPassword) {
         if (rawPassword != null && rawPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException(Messages.text("backend.la.password.e.troppo.lunga.massimo.72.byte.utf.8"));
+            throw new IllegalArgumentException(Messages.text("backend.password.tooLong"));
         }
         if (rawPassword == null || rawPassword.length() < 8) {
-            throw new IllegalArgumentException(Messages.text("backend.la.password.deve.contenere.almeno.8.caratteri"));
+            throw new IllegalArgumentException(Messages.text("backend.password.tooShort"));
         }
     }
 }

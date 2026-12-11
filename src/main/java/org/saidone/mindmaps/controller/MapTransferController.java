@@ -85,7 +85,7 @@ public class MapTransferController {
             log.error("Errore nel trasferimento di una mappa: {} {} (HTTP {}).",
                     request.getMethod(), request.getRequestURI(), status.value(), exception);
             return ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status,
-                    Messages.text("backend.non.riesco.a.completare.il.trasferimento.della.mappa.la.causa.e.s")));
+                    Messages.text("backend.transfer.failed")));
         }
         val problem = ((ErrorResponse) exception).getBody();
         log.warn("Trasferimento mappa rifiutato: {} {} (HTTP {}): {}",
@@ -94,6 +94,6 @@ public class MapTransferController {
     }
 
     private ResponseStatusException tooLarge() {
-        return new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.il.file.della.mappa.supera.il.limite.di.100.mb"));
+        return new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.transfer.tooLarge"));
     }
 }

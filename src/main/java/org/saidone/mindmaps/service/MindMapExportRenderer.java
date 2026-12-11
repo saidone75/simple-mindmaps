@@ -83,7 +83,7 @@ public class MindMapExportRenderer {
             throw new IllegalArgumentException("SVG payload is required for PNG export");
         }
 
-        if (svg.length() > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.lesportazione.svg.supera.il.limite.di.25.mb"));
+        if (svg.length() > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.export.svg.tooLarge"));
         val exportSafeSvg = replaceCssVariables(svg);
         val document = parseExportSvg(exportSafeSvg);
         val allowedImages = prepareExportImages(document);
@@ -98,7 +98,7 @@ public class MindMapExportRenderer {
                     if (!Float.isFinite(width) || !Float.isFinite(height) || width <= 0 || height <= 0
                             || width > MAX_EXPORT_SIDE || height > MAX_EXPORT_SIDE
                             || Math.ceil(width) * Math.ceil(height) > MAX_EXPORT_PIXELS) {
-                        throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.la.mappa.e.troppo.grande.per.lesportazione.massimo.40.milioni.di"));
+                        throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.export.raster.tooLarge"));
                     }
                 }
 
@@ -129,7 +129,7 @@ public class MindMapExportRenderer {
     private Document parseExportSvg(String svg) {
         try {
             val bytes = svg.getBytes(StandardCharsets.UTF_8);
-            if (bytes.length > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.lesportazione.svg.supera.il.limite.di.25.mb"));
+            if (bytes.length > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.export.svg.tooLarge"));
             val factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -144,19 +144,19 @@ public class MindMapExportRenderer {
             val root = document.getDocumentElement();
             if (!"svg".equals(root.getLocalName()) || !"http://www.w3.org/2000/svg".equals(root.getNamespaceURI())
                     || document.getElementsByTagName("*").getLength() > 20000) {
-                throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.documento.svg.non.valido.o.troppo.complesso"));
+                throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.export.svg.invalid"));
             }
             return document;
         } catch (ResponseStatusException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.documento.svg.non.valido.o.contenente.definizioni.xml.non.consent"), ex);
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.export.xml.invalid"), ex);
         }
     }
 
     private Set<String> prepareExportImages(Document document) {
         val images = document.getElementsByTagNameNS("http://www.w3.org/2000/svg", "image");
-        if (images.getLength() > 1000) throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.troppe.immagini.nellesportazione"));
+        if (images.getLength() > 1000) throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.export.images.tooMany"));
         val prepared = new HashMap<String, String>();
         long totalBytes = 0;
         for (int i = 0; i < images.getLength(); i++) {
@@ -169,7 +169,7 @@ public class MindMapExportRenderer {
                 val source = exportImageSource(href);
                 val normalized = normalizer.normalize(source);
                 totalBytes += normalized.data().length;
-                if (totalBytes > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.le.immagini.esportate.superano.il.limite.di.25.mb"));
+                if (totalBytes > MAX_SVG_BYTES) throw new ResponseStatusException(PAYLOAD_TOO_LARGE, Messages.text("backend.export.images.tooLarge"));
                 safe = String.format("data:%s;base64,%s", normalized.mediaType(), java.util.Base64.getEncoder().encodeToString(normalized.data()));
                 prepared.put(href, safe);
             }
@@ -183,13 +183,13 @@ public class MindMapExportRenderer {
         if (href.startsWith("https://") || href.startsWith("http://")) return downloads.download(href);
         val separator = href.indexOf(',');
         if (separator <= 0 || !href.substring(0, separator).matches("data:image/(png|jpeg|gif|webp|svg\\+xml);base64")) {
-            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.riferimento.immagine.non.consentito.nellesportazione"));
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.export.image.forbidden"));
         }
         try {
             return new ImageDownloadService.Download(java.util.Base64.getDecoder().decode(href.substring(separator + 1)),
                     href.substring(5, separator - 7));
         } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.immagine.incorporata.non.valida"), ex);
+            throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.image.embedded.invalid"), ex);
         }
     }
 

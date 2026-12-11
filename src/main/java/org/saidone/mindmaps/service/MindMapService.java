@@ -91,12 +91,12 @@ public class MindMapService {
         val expected = owned.stream().map(MindMap::getId).collect(java.util.stream.Collectors.toSet());
         if (ids == null || ids.size() != expected.size() || !new HashSet<>(ids).equals(expected)) {
             throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
-                    Messages.text("backend.lelenco.delle.mappe.e.cambiato.ricarica.la.pagina.prima.di.riordi"));
+                    Messages.text("backend.maps.order.stale"));
         }
         // Bulk updates preserve the actual last-edit timestamp of each map.
         for (int i = 0; i < ids.size(); i++) {
             if (mindMapRepository.updateDisplayOrder(ids.get(i), owner.getId(), i) != 1) {
-                throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, Messages.text("backend.elenco.mappe.cambiato"));
+                throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, Messages.text("backend.maps.order.changed"));
             }
         }
     }
@@ -126,7 +126,7 @@ public class MindMapService {
         root.setMapId(savedMap.getId());
         root.setParentId(null);
         root.setText(savedMap.getTitle());
-        root.setDescription(Messages.text("backend.breve.descrizione.del.tema.principale"));
+        root.setDescription(Messages.text("backend.map.description.default"));
         root.setEmoji(null);
         root.setBranchText(null);
         root.setX(620);
@@ -149,11 +149,11 @@ public class MindMapService {
     @Transactional
     public MindMap createFromTemplate(String templateKey) {
         val title = switch (templateKey) {
-            case "italiano" -> Messages.text("backend.italiano");
-            case "scienze" -> Messages.text("backend.scienze");
-            case "storia" -> Messages.text("backend.storia");
-            case "geografia" -> Messages.text("backend.geografia");
-            default -> Messages.text("backend.nuova.mappa");
+            case "italiano" -> Messages.text("backend.template.italian");
+            case "scienze" -> Messages.text("backend.template.science");
+            case "storia" -> Messages.text("backend.template.history");
+            case "geografia" -> Messages.text("backend.template.geography");
+            default -> Messages.text("backend.map.default");
         };
         val map = new MindMap();
         map.setTitle(title);
@@ -161,32 +161,32 @@ public class MindMapService {
         map.setOwner(currentUserService.getCurrentUser());
         val saved = mindMapRepository.save(map);
 
-        val root = createNode(saved.getId(), null, title, Messages.text("backend.breve.descrizione.del.tema.principale"), 620, 260, DEFAULT_ROOT_NODE_COLOR);
+        val root = createNode(saved.getId(), null, title, Messages.text("backend.map.description.default"), 620, 260, DEFAULT_ROOT_NODE_COLOR);
 
         switch (templateKey) {
             case "italiano" -> {
-                createNode(saved.getId(), root.getId(), Messages.text("template.grammatica"), Messages.text("backend.regole.e.strutture.della.lingua"), 320, 120, DEFAULT_NODE_COLOR);
-                createNode(saved.getId(), root.getId(), Messages.text("template.lettura"), Messages.text("template.comprensione.e.analisi.dei.testi"), 930, 120, GREEN);
-                createNode(saved.getId(), root.getId(), Messages.text("template.scrittura"), Messages.text("template.produzione.di.testi.chiari.e.coerenti"), 320, 420, RED);
-                createNode(saved.getId(), root.getId(), Messages.text("template.lessico"), Messages.text("backend.arricchimento.del.vocabolario"), 930, 420, ORANGE);
+                createNode(saved.getId(), root.getId(), Messages.text("template.grammar"), Messages.text("backend.template.grammar.help"), 320, 120, DEFAULT_NODE_COLOR);
+                createNode(saved.getId(), root.getId(), Messages.text("template.reading"), Messages.text("template.reading.help"), 930, 120, GREEN);
+                createNode(saved.getId(), root.getId(), Messages.text("template.writing"), Messages.text("template.writing.help"), 320, 420, RED);
+                createNode(saved.getId(), root.getId(), Messages.text("template.vocabulary"), Messages.text("backend.template.vocabulary.help"), 930, 420, ORANGE);
             }
             case "scienze" -> {
-                createNode(saved.getId(), root.getId(), Messages.text("template.animali"), Messages.text("template.classificazione.e.caratteristiche.principali"), 320, 120, DEFAULT_NODE_COLOR);
-                createNode(saved.getId(), root.getId(), Messages.text("template.piante"), Messages.text("template.strutture.e.funzioni.essenziali"), 930, 120, GREEN);
-                createNode(saved.getId(), root.getId(), Messages.text("template.corpo.umano"), Messages.text("template.sistemi.e.organi.principali"), 320, 420, RED);
-                createNode(saved.getId(), root.getId(), Messages.text("template.esperimenti"), Messages.text("backend.attivita.pratiche.per.osservare.fenomeni"), 930, 420, ORANGE);
+                createNode(saved.getId(), root.getId(), Messages.text("template.animals"), Messages.text("template.animals.help"), 320, 120, DEFAULT_NODE_COLOR);
+                createNode(saved.getId(), root.getId(), Messages.text("template.plants"), Messages.text("template.plants.help"), 930, 120, GREEN);
+                createNode(saved.getId(), root.getId(), Messages.text("template.body"), Messages.text("template.body.help"), 320, 420, RED);
+                createNode(saved.getId(), root.getId(), Messages.text("template.experiments"), Messages.text("backend.template.experiments.help"), 930, 420, ORANGE);
             }
             case "storia" -> {
-                createNode(saved.getId(), root.getId(), Messages.text("backend.linea.del.tempo"), Messages.text("template.sequenza.cronologica.degli.eventi"), 320, 120, DEFAULT_NODE_COLOR);
-                createNode(saved.getId(), root.getId(), Messages.text("template.personaggi"), Messages.text("template.figure.storiche.rilevanti"), 930, 120, GREEN);
-                createNode(saved.getId(), root.getId(), Messages.text("template.eventi"), Messages.text("template.fatti.chiave.da.ricordare"), 320, 420, RED);
-                createNode(saved.getId(), root.getId(), Messages.text("template.luoghi"), Messages.text("template.aree.geografiche.coinvolte"), 930, 420, ORANGE);
+                createNode(saved.getId(), root.getId(), Messages.text("backend.template.timeline"), Messages.text("template.timeline.help"), 320, 120, DEFAULT_NODE_COLOR);
+                createNode(saved.getId(), root.getId(), Messages.text("template.people"), Messages.text("template.people.help"), 930, 120, GREEN);
+                createNode(saved.getId(), root.getId(), Messages.text("template.events"), Messages.text("template.events.help"), 320, 420, RED);
+                createNode(saved.getId(), root.getId(), Messages.text("template.places"), Messages.text("template.places.help"), 930, 420, ORANGE);
             }
             default -> {
-                createNode(saved.getId(), root.getId(), Messages.text("template.montagne"), Messages.text("template.rilievi.e.caratteristiche"), 320, 120, DEFAULT_NODE_COLOR);
-                createNode(saved.getId(), root.getId(), Messages.text("template.fiumi"), Messages.text("template.corsi.d.acqua.principali"), 930, 120, GREEN);
+                createNode(saved.getId(), root.getId(), Messages.text("template.mountains"), Messages.text("template.mountains.help"), 320, 120, DEFAULT_NODE_COLOR);
+                createNode(saved.getId(), root.getId(), Messages.text("template.rivers"), Messages.text("template.rivers.help"), 930, 120, GREEN);
                 createNode(saved.getId(), root.getId(), Messages.text("template.climate"), Messages.text("template.weather"), 320, 420, RED);
-                createNode(saved.getId(), root.getId(), Messages.text("backend.citta"), Messages.text("template.urban"), 930, 420, ORANGE);
+                createNode(saved.getId(), root.getId(), Messages.text("backend.template.city"), Messages.text("template.urban"), 930, 420, ORANGE);
             }
         }
         return saved;
@@ -215,7 +215,7 @@ public class MindMapService {
         for (int index = 0; index < totalNodes; index++) {
             val node = generatedMap.getNodes().get(index);
             if (searchWikimediaImages) {
-                progress.update(String.format(Messages.text("backend.sto.cercando.unimmagine.per.il.nodo.s"), node.getText()), index, totalNodes);
+                progress.update(String.format(Messages.text("backend.generation.image.search"), node.getText()), index, totalNodes);
                 val candidates = normalizeImageCandidates(wikimediaImageSearchService.searchImages(
                         normalizeImageKeywords(node), null, usedImageUrls));
                 val imageUri = candidates.isEmpty() ? null : candidates.getFirst();
@@ -225,7 +225,7 @@ public class MindMapService {
                 preparedImages.add(new GeneratedNodeImages(normalizeImageUri(node.getImageUri()), List.of()));
             }
         }
-        progress.update(Messages.text("backend.sto.salvando.la.mappa"), totalNodes, totalNodes);
+        progress.update(Messages.text("backend.generation.saving"), totalNodes, totalNodes);
         return new TransactionTemplate(transactions).execute(status -> saveGeneratedMap(generatedMap, preparedImages, transcription));
     }
 
@@ -233,7 +233,7 @@ public class MindMapService {
 
     private MindMap saveGeneratedMap(MindMapDto generatedMap, List<GeneratedNodeImages> preparedImages, boolean transcription) {
         val title = generatedMap.getTitle() == null || generatedMap.getTitle().isBlank()
-                ? Messages.text("backend.mappa.generata.con.ai")
+                ? Messages.text("backend.map.generated")
                 : generatedMap.getTitle().trim();
 
         val map = new MindMap();
@@ -290,7 +290,7 @@ public class MindMapService {
         val node = new Node();
         node.setMapId(mapId);
         node.setParentId(request.getParentId());
-        node.setText(request.getText() == null || request.getText().isBlank() ? Messages.text("backend.nuovo.nodo") : request.getText().trim());
+        node.setText(request.getText() == null || request.getText().isBlank() ? Messages.text("backend.node.new") : request.getText().trim());
         node.setDescription(normalizeNodeDescription(request.getDescription()));
         node.setHint(normalizeNodeHint(request.getHint()));
         node.setHint2(normalizeNodeHint(request.getHint2()));
@@ -318,7 +318,7 @@ public class MindMapService {
     @Transactional
     public NodeDto updateNode(Long nodeId, UpdateNodeRequest request) {
         val node = nodeRepository.findById(nodeId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.nodo.non.trovato")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.node.notFound")));
         getMap(node.getMapId());
         applyNodeUpdate(node, request);
 
@@ -330,18 +330,18 @@ public class MindMapService {
             return;
         }
         val parent = nodeRepository.findById(parentId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.nodo.padre.non.trovato")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.node.parent.notFound")));
         if (!mapId.equals(parent.getMapId())) {
-            throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.nodo.padre.non.trovato"));
+            throw new ResponseStatusException(NOT_FOUND, Messages.text("backend.node.parent.notFound"));
         }
     }
 
     public List<String> searchNodeImages(Long nodeId, String query) {
         if (query == null || query.isBlank() || query.length() > 280) {
-            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.inserisci.parole.di.ricerca.entro.280.caratteri"));
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.image.query.invalid"));
         }
         val node = nodeRepository.findById(nodeId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.nodo.non.trovato")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.node.notFound")));
         val map = getMap(node.getMapId());
         val excluded = new HashSet<String>();
         for (val other : nodeRepository.findByMapIdOrderByIdAsc(node.getMapId())) {
@@ -364,7 +364,7 @@ public class MindMapService {
                     || (request.getImageCandidates() != null && request.getImageCandidates().contains(imageUri)))
                 && nodeRepository.existsByMapIdAndIdNotAndImageUri(node.getMapId(), node.getId(), imageUri)) {
             throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
-                    Messages.text("backend.questa.immagine.e.gia.usata.da.un.altro.nodo.scegli.unaltra.alter"));
+                    Messages.text("backend.image.duplicate"));
         }
         updateIfPresent(request.getText(), value -> node.setText(normalizeNodeText(value)));
         updateIfPresent(request.getDescription(), value -> node.setDescription(value.isBlank() ? "" : normalizeNodeDescription(value)));
@@ -402,19 +402,19 @@ public class MindMapService {
 
     private String normalizeNodeText(String text) {
         val normalized = text.trim();
-        return normalized.isEmpty() ? Messages.text("backend.nodo") : normalized;
+        return normalized.isEmpty() ? Messages.text("backend.node.default") : normalized;
     }
 
     @Transactional
     public void deleteNode(Long nodeId) {
         val node = nodeRepository.findById(nodeId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.nodo.non.trovato")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.node.notFound")));
         getMap(node.getMapId());
 
         val mapNodes = nodeRepository.findByMapIdOrderByIdAsc(node.getMapId());
         if (node.getParentId() == null && mapNodes.stream().filter(candidate -> candidate.getParentId() == null).count() <= 1) {
             throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
-                    Messages.text("backend.non.puoi.eliminare.lultimo.nodo.principale.della.mappa"));
+                    Messages.text("backend.node.root.last"));
         }
         deleteRecursive(nodeId, mapNodes);
     }
@@ -484,7 +484,7 @@ public class MindMapService {
     @Transactional
     public RestoredMap restoreMap(Long mapId, MindMapDto snapshot) {
         val map = getMap(mapId);
-        val invalid = new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.stato.della.mappa.non.valido"));
+        val invalid = new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.map.state.invalid"));
         if (snapshot == null || snapshot.getNodes() == null || snapshot.getNodes().isEmpty()
                 || snapshot.getTitle() == null || snapshot.getTitle().isBlank()) throw invalid;
         val sources = new LinkedHashMap<Long, NodeDto>();
@@ -556,7 +556,7 @@ public class MindMapService {
     public MindMapDto updateMapBackground(Long mapId, String backgroundColor) {
         val map = getMap(mapId);
         if (backgroundColor == null || !backgroundColor.matches("#[0-9a-fA-F]{6}")) {
-            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.colore.di.sfondo.non.valido"));
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.map.background.invalid"));
         }
         map.setBackgroundColor(backgroundColor);
         mindMapRepository.save(map);
@@ -566,7 +566,7 @@ public class MindMapService {
     @Transactional
     public MindMapDto updateMapTitle(Long mapId, String title) {
         val map = getMap(mapId);
-        val normalizedTitle = title == null || title.trim().isBlank() ? Messages.text("backend.nuova.mappa") : title.trim();
+        val normalizedTitle = title == null || title.trim().isBlank() ? Messages.text("backend.map.default") : title.trim();
         map.setTitle(normalizedTitle);
         mindMapRepository.save(map);
         return findMapWithNodes(mapId);
@@ -593,20 +593,20 @@ public class MindMapService {
 
     private static List<String> normalizePrizes(List<String> prizes) {
         if (!validPrizes(prizes)) {
-            throw new IllegalArgumentException(Messages.text("backend.inserisci.cinque.titoli.premio.diversi.da.1.a.120.caratteri.ciasc"));
+            throw new IllegalArgumentException(Messages.text("backend.prizes.validation"));
         }
         return prizes.stream().map(String::strip).toList();
     }
 
     private static List<String> defaultPrizes(String topic) {
-        val theme = topic == null || topic.isBlank() ? Messages.text("template.questa.avventura") : topic.strip();
+        val theme = topic == null || topic.isBlank() ? Messages.text("template.adventure") : topic.strip();
         val shortTheme = theme.substring(0, Math.min(65, theme.length()));
         return List.of(
-                String.format(Messages.text("backend.una.scintilla.di.idee.s"), shortTheme),
-                String.format(Messages.text("backend.detective.delle.sorprese.s"), shortTheme),
-                String.format(Messages.text("backend.acchiappastelle.in.missione.s"), shortTheme),
-                String.format(Messages.text("backend.regista.di.nuove.scoperte.s"), shortTheme),
-                String.format(Messages.text("backend.un.fuoco.dartificio.di.scoperte.s"), shortTheme));
+                String.format(Messages.text("backend.prize.spark"), shortTheme),
+                String.format(Messages.text("backend.prize.detective"), shortTheme),
+                String.format(Messages.text("backend.prize.stars"), shortTheme),
+                String.format(Messages.text("backend.prize.director"), shortTheme),
+                String.format(Messages.text("backend.prize.fireworks"), shortTheme));
     }
 
     private void deleteRecursive(Long nodeId, List<Node> allNodes) {
@@ -655,7 +655,7 @@ public class MindMapService {
 
     private MindMap getMap(Long id) {
         return mindMapRepository.findByIdAndOwnerUsernameIgnoreCase(id, currentUserService.getCurrentUser().getUsername())
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.mappa.non.trovata")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.map.notFound")));
     }
 
 
@@ -667,7 +667,7 @@ public class MindMapService {
         if (curve == null) return null;
         val normalized = curve.trim().toUpperCase(Locale.ROOT);
         if (!normalized.equals("CUBIC") && !normalized.equals("QUADRATIC")) {
-            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.tipo.di.curva.del.ramo.non.valido"));
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.branch.curve.invalid"));
         }
         return normalized;
     }
@@ -717,7 +717,7 @@ public class MindMapService {
     }
 
     private String normalizeNodeDescription(String description) {
-        if (description == null || description.isBlank()) return Messages.text("backend.breve.descrizione.del.nodo");
+        if (description == null || description.isBlank()) return Messages.text("backend.node.description.default");
         val normalized = description.trim().replaceAll("\\s+", " ");
         return normalized.length() > 280 ? normalized.substring(0, 280) : normalized;
     }

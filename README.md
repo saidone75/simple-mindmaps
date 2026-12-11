@@ -144,6 +144,8 @@ L’applicazione supporta **italiano e inglese**. Usa i collegamenti *Italiano* 
 
 I cataloghi UTF-8 sono `src/main/resources/messages.properties` (italiano e fallback) e `messages_en.properties` (inglese). I template usano le espressioni Thymeleaf `#{chiave}`, il backend `Messages.text(...)` e il JavaScript `MindMapI18n.t(...)`. I testi dei nodi e le mappe già salvate restano invariati; la generazione AI di nuove mappe usa la lingua scelta, mentre la trascrizione da foto conserva quella della fotografia. Nell’editor, il cambio lingua attende il salvataggio delle modifiche.
 
+Usa chiavi brevi e semantiche, raggruppate per funzione, come `ui.password.help`, `ui.user.delete.warning` e `backend.map.notFound`; evita chiavi ricavate dalle frasi tradotte.
+
 ## Endpoint principali
 
 Le pagine usano Thymeleaf e l’editor comunica con le API interne. Gli endpoint di gestione richiedono l’autenticazione. Form e richieste JavaScript che modificano dati inviano il token CSRF di sessione, anche nei giochi pubblici. Dopo un aggiornamento dell’applicazione, ricarica le pagine già aperte prima di inviare modifiche.

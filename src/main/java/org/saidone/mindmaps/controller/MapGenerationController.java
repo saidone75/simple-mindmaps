@@ -64,7 +64,7 @@ public class MapGenerationController {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
         }
         if (photo.length == 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.text("backend.la.foto.e.vuota"));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.text("backend.photo.empty"));
         }
         try {
             val photoType = photos.detectPhotoType(photo);

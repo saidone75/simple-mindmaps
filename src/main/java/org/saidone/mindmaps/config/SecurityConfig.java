@@ -78,7 +78,7 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService() {
         return username -> {
             val user = appUserRepository.findByUsernameIgnoreCase(username)
-                    .orElseThrow(() -> new UsernameNotFoundException(Messages.text("backend.utente.non.trovato")));
+                    .orElseThrow(() -> new UsernameNotFoundException(Messages.text("backend.user.missing")));
             return User.withUsername(user.getUsername())
                     .password(user.getPassword())
                     .disabled(!user.isEnabled())

@@ -23,7 +23,7 @@
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><th:block th:text="#{ui.mappe.mentali}">Mappe mentali</th:block></title>
+    <title><th:block th:text="#{ui.maps.title}">Mappe mentali</th:block></title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <th:block th:replace="~{fragments/i18n :: scripts}"></th:block>
 </head>
@@ -33,13 +33,13 @@
     <header class="hero-card">
         <div>
             <h1>🐇 Alice's Simple Mind Maps</h1>
-            <p><th:block th:text="#{ui.un.editor.semplice.da.usare.per.creare.mappe.mentali.colorate.e.s}">Un editor semplice da usare per creare mappe mentali colorate e stampabili.</th:block></p>
-            <a class="secondary-btn small-btn" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}" target="_blank" rel="noopener"><th:block th:text="#{ui.la.tua.pagina.pubblica.dei.giochi}">🧩 La tua pagina pubblica dei giochi ↗</th:block></a>
+            <p><th:block th:text="#{ui.maps.introduction}">Un editor semplice da usare per creare mappe mentali colorate e stampabili.</th:block></p>
+            <a class="secondary-btn small-btn" th:href="@{/play/teachers/{name}(name=${teacherPage.username})}" target="_blank" rel="noopener"><th:block th:text="#{ui.games.publicPage}">🧩 La tua pagina pubblica dei giochi ↗</th:block></a>
         </div>
         <form th:action="@{/logout}" method="post" class="logout-form">
             <span th:text="${username}">utente</span>
-            <a class="secondary-btn small-btn" th:href="@{/preferences}"><th:block th:text="#{ui.preferenze}">Preferenze</th:block></a>
-            <button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.esci}">Esci</th:block></button>
+            <a class="secondary-btn small-btn" th:href="@{/preferences}"><th:block th:text="#{ui.preferences.link}">Preferenze</th:block></a>
+            <button type="submit" class="secondary-btn small-btn"><th:block th:text="#{ui.logout}">Esci</th:block></button>
         </form>
     </header>
 
@@ -47,36 +47,36 @@
 
     <section th:if="${aiEnabled}" class="section-card form-card">
         <div class="section-intro">
-            <span class="section-kicker"><th:block th:text="#{ui.generazione.assistita}">✨ Generazione assistita</th:block></span>
-            <h2><th:block th:text="#{ui.crea.mappa.con.ai}">Crea mappa con AI</th:block></h2>
-            <p><th:block th:text="#{ui.genera.automaticamente.una.mappa.di.partenza.con.il.servizio.ai}">Genera automaticamente una mappa di partenza con il servizio AI.</th:block></p>
+            <span class="section-kicker"><th:block th:text="#{ui.generation.section}">✨ Generazione assistita</th:block></span>
+            <h2><th:block th:text="#{ui.generation.create}">Crea mappa con AI</th:block></h2>
+            <p><th:block th:text="#{ui.generation.help}">Genera automaticamente una mappa di partenza con il servizio AI.</th:block></p>
         </div>
         <form th:action="@{/maps/ai}" method="post" class="create-form home-form ai-create-form" id="ai-generate-form" th:attr="data-generation-api=@{/api/map-generations}">
             <div class="form-field form-field-main">
-                <label for="ai-topic"><th:block th:text="#{ui.argomento.o.descrizione.breve}">Argomento o descrizione breve</th:block></label>
-                <input id="ai-topic" name="topic" type="text" placeholder="Per esempio: Il ciclo dell'acqua" maxlength="160" required th:placeholder="#{ui.per.esempio.il.ciclo.dell.acqua}">
+                <label for="ai-topic"><th:block th:text="#{ui.generation.topic}">Argomento o descrizione breve</th:block></label>
+                <input id="ai-topic" name="topic" type="text" placeholder="Per esempio: Il ciclo dell'acqua" maxlength="160" required th:placeholder="#{ui.generation.topic.placeholder}">
             </div>
             <div class="form-field form-field-compact">
-                <label for="ai-depth"><th:block th:text="#{ui.livelli.massimi.nodo.principale.incluso}">Livelli massimi (nodo principale incluso)</th:block></label>
+                <label for="ai-depth"><th:block th:text="#{ui.generation.depth}">Livelli massimi (nodo principale incluso)</th:block></label>
                 <select id="ai-depth" name="maxDepth">
-                    <option value="2" selected><th:block th:text="#{ui.2.livelli.nodo.principale.e.figli}">2 livelli: nodo principale e figli</th:block></option>
-                    <option value="3"><th:block th:text="#{ui.3.livelli}">3 livelli</th:block></option>
-                    <option value="4"><th:block th:text="#{ui.4.livelli}">4 livelli</th:block></option>
-                    <option value="5"><th:block th:text="#{ui.5.livelli}">5 livelli</th:block></option>
+                    <option value="2" selected><th:block th:text="#{ui.generation.depth.two}">2 livelli: nodo principale e figli</th:block></option>
+                    <option value="3"><th:block th:text="#{ui.generation.depth.three}">3 livelli</th:block></option>
+                    <option value="4"><th:block th:text="#{ui.generation.depth.four}">4 livelli</th:block></option>
+                    <option value="5"><th:block th:text="#{ui.generation.depth.five}">5 livelli</th:block></option>
                 </select>
             </div>
             <div class="checkbox-group">
                 <label class="checkbox-label" for="ai-search-images">
                     <input id="ai-search-images" name="searchWikimediaImages" type="checkbox" role="switch" aria-checked="true" value="true" checked>
-                    <span><th:block th:text="#{ui.cerca.automaticamente.immagini.pertinenti.su.wikimedia.per.ogni.n}">Cerca automaticamente immagini pertinenti su Wikimedia per ogni nodo</th:block></span>
+                    <span><th:block th:text="#{ui.generation.images}">Cerca automaticamente immagini pertinenti su Wikimedia per ogni nodo</th:block></span>
                 </label>
                 <label class="checkbox-label" for="ai-include-branch-text">
                     <input id="ai-include-branch-text" name="includeBranchText" type="checkbox" role="switch" aria-checked="false" value="true">
-                    <span><th:block th:text="#{ui.genera.il.testo.dei.rami}">Genera il testo dei rami</th:block></span>
+                    <span><th:block th:text="#{ui.generation.branches}">Genera il testo dei rami</th:block></span>
                 </label>
             </div>
             <div class="form-actions">
-                <button type="submit"><th:block th:text="#{ui.crea.mappa.con.ai}">Crea mappa con AI</th:block></button>
+                <button type="submit"><th:block th:text="#{ui.generation.create}">Crea mappa con AI</th:block></button>
             </div>
         </form>
         <div id="ai-generation-error" class="field-error" role="alert" th:hidden="${aiError == null}" th:text="${aiError}"></div>
@@ -84,16 +84,16 @@
 
     <section class="section-card form-card compact-form-card">
         <div class="section-intro">
-            <span class="section-kicker"><th:block th:text="#{ui.da.zero}">📝 Da zero</th:block></span>
-            <h2><th:block th:text="#{ui.crea.una.nuova.mappa}">Crea una nuova mappa</th:block></h2>
+            <span class="section-kicker"><th:block th:text="#{ui.map.blank.section}">📝 Da zero</th:block></span>
+            <h2><th:block th:text="#{ui.map.blank.title}">Crea una nuova mappa</th:block></h2>
         </div>
         <form th:action="@{/maps}" method="post" th:object="${mapForm}" class="create-form home-form compact-create-form">
             <div class="form-field form-field-main">
-                <label for="title"><th:block th:text="#{ui.titolo.della.mappa}">Titolo della mappa</th:block></label>
-                <input id="title" type="text" th:field="*{title}" placeholder="Per esempio: Gli animali" maxlength="100" th:placeholder="#{ui.per.esempio.gli.animali}">
+                <label for="title"><th:block th:text="#{ui.map.title}">Titolo della mappa</th:block></label>
+                <input id="title" type="text" th:field="*{title}" placeholder="Per esempio: Gli animali" maxlength="100" th:placeholder="#{ui.map.title.placeholder}">
             </div>
             <div class="form-actions">
-                <button type="submit"><th:block th:text="#{ui.crea.mappa}">Crea mappa</th:block></button>
+                <button type="submit"><th:block th:text="#{ui.map.create}">Crea mappa</th:block></button>
             </div>
             <div class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
         </form>
@@ -102,51 +102,51 @@
 
     <section class="section-card form-card">
         <div class="section-intro">
-            <h2 class="section-kicker"><th:block th:text="#{ui.la.tua.raccolta}">🗂️ La tua raccolta</th:block></h2>
+            <h2 class="section-kicker"><th:block th:text="#{ui.collection.title}">🗂️ La tua raccolta</th:block></h2>
             <p th:text="#{ui.collection.count(${#lists.size(maps)})}"></p>
         </div>
         <output id="map-order-status" aria-live="polite" hidden></output>
         <div class="map-grid" th:if="${!#lists.isEmpty(maps)}">
             <article class="map-card" th:each="map : ${maps}" th:attr="data-map-id=${map.id}">
-                <button type="button" class="map-reorder-handle" title="Trascina per riordinare; usa le frecce per spostare" th:attr="aria-label=#{ui.map.move(${map.title})}" th:title="#{ui.trascina.per.riordinare.usa.le.frecce.per.spostare}">⠿</button>
+                <button type="button" class="map-reorder-handle" title="Trascina per riordinare; usa le frecce per spostare" th:attr="aria-label=#{ui.map.move(${map.title})}" th:title="#{ui.collection.reorder.help}">⠿</button>
                 <h3 th:text="${map.title}">Titolo</h3>
-                <p><th:block th:text="#{ui.ultima.modifica}">Ultima modifica:</th:block> <span th:text="${#temporals.format(map.updatedAt, #messages.msg('date.datetime'))}"></span></p>
+                <p><th:block th:text="#{ui.map.updated}">Ultima modifica:</th:block> <span th:text="${#temporals.format(map.updatedAt, #messages.msg('date.datetime'))}"></span></p>
                 <div class="card-actions">
-                    <a class="secondary-btn" th:href="@{/maps/{id}(id=${map.id})}"><th:block th:text="#{ui.apri}">Apri</th:block></a>
+                    <a class="secondary-btn" th:href="@{/maps/{id}(id=${map.id})}"><th:block th:text="#{ui.map.open}">Apri</th:block></a>
                     <form th:action="@{/maps/{id}/clone(id=${map.id})}" method="post" class="clone-map-form">
-                        <button class="secondary-btn" type="submit"><th:block th:text="#{ui.clona}">Clona</th:block></button>
+                        <button class="secondary-btn" type="submit"><th:block th:text="#{ui.map.clone}">Clona</th:block></button>
                     </form>
                     <form th:action="@{/maps/{id}/delete(id=${map.id})}" method="post" class="delete-map-form">
-                        <button class="danger-btn" type="submit"><th:block th:text="#{ui.elimina}">Elimina</th:block></button>
+                        <button class="danger-btn" type="submit"><th:block th:text="#{ui.map.delete}">Elimina</th:block></button>
                     </form>
                 </div>
             </article>
         </div>
-        <p th:if="${#lists.isEmpty(maps)}"><th:block th:text="#{ui.non.ci.sono.ancora.mappe.salvate}">Non ci sono ancora mappe salvate.</th:block></p>
+        <p th:if="${#lists.isEmpty(maps)}"><th:block th:text="#{ui.collection.empty}">Non ci sono ancora mappe salvate.</th:block></p>
     </section>
 
     <section class="section-card form-card template-section-card">
         <div class="section-intro">
-            <span class="section-kicker"><th:block th:text="#{ui.partenza.rapida}">🚀 Partenza rapida</th:block></span>
-            <h2><th:block th:text="#{ui.modelli.pronti}">Modelli pronti</th:block></h2>
-            <input id="import-map-file" type="file" accept=".zip,.json,application/zip,application/json" hidden aria-label="File della mappa da importare" th:aria-label="#{ui.file.della.mappa.da.importare}">
+            <span class="section-kicker"><th:block th:text="#{ui.templates.section}">🚀 Partenza rapida</th:block></span>
+            <h2><th:block th:text="#{ui.templates.title}">Modelli pronti</th:block></h2>
+            <input id="import-map-file" type="file" accept=".zip,.json,application/zip,application/json" hidden aria-label="File della mappa da importare" th:aria-label="#{ui.import.file}">
             <p id="import-map-error" class="field-error" role="alert" hidden></p>
             <th:block th:if="${aiEnabled}">
                 <input id="photo-map-file" type="file" hidden aria-label="Foto della mappa"
-                       th:accept="${photoTypes}" th:attr="data-max-bytes=${maxPhotoBytes},data-upload-url=@{/api/map-generations/photo}" th:aria-label="#{ui.foto.della.mappa}">
+                       th:accept="${photoTypes}" th:attr="data-max-bytes=${maxPhotoBytes},data-upload-url=@{/api/map-generations/photo}" th:aria-label="#{ui.photo.file}">
                 <p id="photo-map-error" class="field-error" role="alert" hidden></p>
             </th:block>
         </div>
         <div class="home-form">
             <div class="template-grid">
-                <button type="button" id="import-map-btn" class="template-btn import-map-btn"><th:block th:text="#{ui.importa.mappa}">Importa mappa</th:block></button>
-                <button th:if="${aiEnabled}" type="button" id="photo-map-btn" class="template-btn import-map-btn"><th:block th:text="#{ui.crea.mappa.da.foto}">Crea mappa da foto</th:block></button>
+                <button type="button" id="import-map-btn" class="template-btn import-map-btn"><th:block th:text="#{ui.import.action}">Importa mappa</th:block></button>
+                <button th:if="${aiEnabled}" type="button" id="photo-map-btn" class="template-btn import-map-btn"><th:block th:text="#{ui.photo.create}">Crea mappa da foto</th:block></button>
             </div>
             <div class="template-grid">
-                <form th:action="@{/maps/template/italiano}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.italiano}">Italiano</th:block></button></form>
-                <form th:action="@{/maps/template/scienze}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.scienze}">Scienze</th:block></button></form>
-                <form th:action="@{/maps/template/storia}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.storia}">Storia</th:block></button></form>
-                <form th:action="@{/maps/template/geografia}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.geografia}">Geografia</th:block></button></form>
+                <form th:action="@{/maps/template/italiano}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.template.italian}">Italiano</th:block></button></form>
+                <form th:action="@{/maps/template/scienze}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.template.science}">Scienze</th:block></button></form>
+                <form th:action="@{/maps/template/storia}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.template.history}">Storia</th:block></button></form>
+                <form th:action="@{/maps/template/geografia}" method="post"><button class="template-btn" type="submit"><th:block th:text="#{ui.template.geography}">Geografia</th:block></button></form>
             </div>
         </div>
     </section>
@@ -155,20 +155,20 @@
 <output id="loading-overlay" aria-live="polite" aria-busy="true">
     <div class="loading-icon" aria-hidden="true">🐇</div>
     <div class="loading-status">
-        <p><th:block th:text="#{ui.caricamento}">Caricamento...</th:block></p>
-        <progress class="loading-progress" data-loading-progress aria-label="Preparazione della mappa" hidden th:aria-label="#{ui.preparazione.della.mappa}"></progress>
+        <p><th:block th:text="#{ui.loading}">Caricamento...</th:block></p>
+        <progress class="loading-progress" data-loading-progress aria-label="Preparazione della mappa" hidden th:aria-label="#{ui.loading.map}"></progress>
         <small data-loading-detail aria-live="off" hidden></small>
     </div>
 </output>
 
 <dialog id="app-dialog" class="app-dialog" aria-labelledby="app-dialog-title">
     <div class="app-dialog-card">
-        <h3 id="app-dialog-title"><th:block th:text="#{ui.titolo.finestra.di.dialogo}">Titolo finestra di dialogo</th:block></h3>
+        <h3 id="app-dialog-title"><th:block th:text="#{ui.dialog.title}">Titolo finestra di dialogo</th:block></h3>
         <p id="app-dialog-message"></p>
         <input id="app-dialog-input" type="text" maxlength="280" class="hidden" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message" />
         <div class="app-dialog-actions">
-            <button type="button" id="app-dialog-cancel" class="secondary-btn"><th:block th:text="#{ui.annulla}">Annulla</th:block></button>
-            <button type="button" id="app-dialog-confirm"><th:block th:text="#{ui.conferma}">Conferma</th:block></button>
+            <button type="button" id="app-dialog-cancel" class="secondary-btn"><th:block th:text="#{ui.dialog.cancel}">Annulla</th:block></button>
+            <button type="button" id="app-dialog-confirm"><th:block th:text="#{ui.dialog.confirm}">Conferma</th:block></button>
         </div>
     </div>
 </dialog>

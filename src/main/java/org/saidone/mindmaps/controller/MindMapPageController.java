@@ -124,7 +124,7 @@ public class MindMapPageController {
     public String openGeneratedMap(@PathVariable UUID taskId, Principal principal, RedirectAttributes attributes) {
         val progress = mapGenerationTasks.get(taskId, principal.getName());
         if (progress.status() != MapGenerationTaskService.Status.COMPLETED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.text("backend.la.mappa.non.e.ancora.pronta"));
+            throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.text("backend.map.notReady"));
         }
         attributes.addFlashAttribute("autoLayoutOnOpen", true);
         return "redirect:/maps/" + progress.mapId();
@@ -144,7 +144,7 @@ public class MindMapPageController {
                                    RedirectAttributes attributes) {
         try {
             mindMapService.updatePrizes(id, prizes);
-            attributes.addFlashAttribute("publicationMessage", Messages.text("backend.titoli.premio.salvati.aggiorna.il.gioco.pubblicato.per.condivider"));
+            attributes.addFlashAttribute("publicationMessage", Messages.text("backend.prizes.saved"));
         } catch (IllegalArgumentException ex) {
             attributes.addFlashAttribute("publicationMessage", ex.getMessage());
         }
@@ -155,7 +155,7 @@ public class MindMapPageController {
     public String publish(@PathVariable Long id, RedirectAttributes attributes) {
         try {
             mapGameService.publish(id);
-            attributes.addFlashAttribute("publicationMessage", Messages.text("backend.gioco.pubblicato.puoi.condividere.il.link.pubblico"));
+            attributes.addFlashAttribute("publicationMessage", Messages.text("backend.game.published"));
         } catch (IllegalArgumentException ex) {
             attributes.addFlashAttribute("publicationMessage", ex.getMessage());
         }
@@ -171,14 +171,14 @@ public class MindMapPageController {
     @PostMapping("/{id}/clone")
     public String clone(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         val clonedMap = mindMapService.cloneMap(id);
-        redirectAttributes.addFlashAttribute("message", Messages.text("backend.mappa.clonata"));
+        redirectAttributes.addFlashAttribute("message", Messages.text("backend.map.cloned"));
         return String.format("redirect:/maps/%s", clonedMap.getId());
     }
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         mindMapService.deleteMap(id);
-        redirectAttributes.addFlashAttribute("message", Messages.text("backend.mappa.eliminata"));
+        redirectAttributes.addFlashAttribute("message", Messages.text("backend.map.deleted"));
         return "redirect:/maps";
     }
 }

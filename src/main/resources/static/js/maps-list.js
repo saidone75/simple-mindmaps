@@ -43,9 +43,9 @@
 
         function updateSpinner() {
             const nodes = progress?.totalNodes > 0
-                ? globalThis.MindMapI18n.t('js.nodi.preparati.0.di.1', progress.completedNodes, progress.totalNodes) : '';
-            const activity = connectionSlow ? globalThis.MindMapI18n.t('js.la.connessione.e.lenta.continuo.a.controllare')
-                : progress?.activity || globalThis.MindMapI18n.t('js.sto.avviando.la.creazione.della.mappa');
+                ? globalThis.MindMapI18n.t('js.generation.progress', progress.completedNodes, progress.totalNodes) : '';
+            const activity = connectionSlow ? globalThis.MindMapI18n.t('js.generation.connection.slow')
+                : progress?.activity || globalThis.MindMapI18n.t('js.generation.starting');
             globalThis.updateLoading(activity, nodes, progress || { totalNodes: 0 });
         }
 
@@ -73,10 +73,10 @@
                     headers: { Accept: 'application/json', ...options.headers }
                 }, {
                     sessionStatuses: [401],
-                    sessionMessage: globalThis.MindMapI18n.t('js.la.sessione.e.scaduta.accedi.di.nuovo.per.continuare'),
+                    sessionMessage: globalThis.MindMapI18n.t('js.generation.session.expired'),
                     serverMessages: true,
                     messages,
-                    httpErrorMessage: globalThis.MindMapI18n.t('js.non.riesco.ad.avviare.la.creazione.della.mappa.riprova.tra.poco')
+                    httpErrorMessage: globalThis.MindMapI18n.t('js.generation.start.failed')
                 });
             } finally {
                 clearTimeout(timeout);
@@ -111,7 +111,7 @@
                 if (!running) return;
                 if (error.status === 401 || error.status === 403 || error.status === 404 || error.status === 400) {
                     fail(error.status === 404
-                        ? globalThis.MindMapI18n.t('js.questa.attivita.non.e.piu.disponibile.controlla.le.mie.mappe.prim') : error.message);
+                        ? globalThis.MindMapI18n.t('js.generation.task.missing') : error.message);
                     return;
                 }
                 connectionSlow = true;
@@ -134,7 +134,7 @@
                 if (running) showProgress(next);
             } catch (error) {
                 if (running) fail(error.status ? error.message
-                    : globalThis.MindMapI18n.t('js.non.riesco.a.confermare.lavvio.della.creazione.controlla.le.mie.m'));
+                    : globalThis.MindMapI18n.t('js.generation.start.uncertain'));
             }
         }
 
@@ -149,7 +149,7 @@
                     includeBranchText: data.get('includeBranchText') === 'true',
                     includeWikimediaImages: data.get('searchWikimediaImages') === 'true'
                 })
-            }, textError, globalThis.MindMapI18n.t('js.sto.avviando.la.creazione.della.mappa'));
+            }, textError, globalThis.MindMapI18n.t('js.generation.starting'));
         });
 
         photoButton?.addEventListener('click', () => photoInput.click());
@@ -159,17 +159,17 @@
             photoInput.value = '';
             const maxBytes = Number(photoInput.dataset.maxBytes);
             const maxMiB = new Intl.NumberFormat('it-IT').format(maxBytes / (1024 * 1024));
-            const tooLarge = globalThis.MindMapI18n.t('js.la.foto.supera.il.limite.di.0.mib', maxMiB);
+            const tooLarge = globalThis.MindMapI18n.t('js.photo.tooLarge', maxMiB);
             if (photo.size === 0 || photo.size > maxBytes) {
-                photoError.textContent = photo.size === 0 ? globalThis.MindMapI18n.t('js.la.foto.e.vuota') : tooLarge;
+                photoError.textContent = photo.size === 0 ? globalThis.MindMapI18n.t('js.photo.empty') : tooLarge;
                 photoError.hidden = false;
                 return;
             }
             void start(photoInput.dataset.uploadUrl, {
                 headers: { 'Content-Type': 'application/octet-stream' }, body: photo
-            }, photoError, globalThis.MindMapI18n.t('js.sto.caricando.la.foto'), 120000, {
+            }, photoError, globalThis.MindMapI18n.t('js.photo.uploading'), 120000, {
                 413: tooLarge,
-                415: globalThis.MindMapI18n.t('js.scegli.una.foto.in.formato.jpeg.png.o.webp')
+                415: globalThis.MindMapI18n.t('js.photo.format')
             });
         });
         window.addEventListener('pagehide', () => stop(false));
@@ -182,8 +182,8 @@
             form.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 const confirmed = await openDialog({
-                    title: globalThis.MindMapI18n.t('js.clonare.la.mappa'),
-                    message: globalThis.MindMapI18n.t('js.verra.creata.una.copia.completa.della.mappa'),
+                    title: globalThis.MindMapI18n.t('js.map.clone.title'),
+                    message: globalThis.MindMapI18n.t('js.map.clone.confirm'),
                     mode: "confirm"
                 });
                 if (confirmed) form.submit();
@@ -197,8 +197,8 @@
             form.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 const confirmed = await openDialog({
-                    title: globalThis.MindMapI18n.t('js.eliminare.la.mappa'),
-                    message: globalThis.MindMapI18n.t('js.questa.azione.non.puo.essere.annullata'),
+                    title: globalThis.MindMapI18n.t('js.map.delete.title'),
+                    message: globalThis.MindMapI18n.t('js.map.delete.confirm'),
                     mode: "confirm"
                 });
                 if (confirmed) form.submit();
@@ -229,21 +229,21 @@
         importFile.value = '';
         importError.hidden = true;
         if (file.size > 100 * 1024 * 1024) {
-            importError.textContent = globalThis.MindMapI18n.t('js.il.file.della.mappa.supera.il.limite.di.100.mb');
+            importError.textContent = globalThis.MindMapI18n.t('js.import.tooLarge');
             importError.hidden = false;
             return;
         }
         importButton.disabled = true;
-        globalThis.showLoading(globalThis.MindMapI18n.t('js.sto.importando.la.mappa'));
+        globalThis.showLoading(globalThis.MindMapI18n.t('js.import.progress'));
         try {
             const result = await globalThis.MindMapHttp.request('/api/maps/import', {
                 method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file
             }, {
                 serverMessages: true,
-                messages: { 400: globalThis.MindMapI18n.t('js.il.file.non.contiene.una.mappa.valida.o.completa'), 413: globalThis.MindMapI18n.t('js.il.file.della.mappa.supera.il.limite.di.100.mb') },
-                httpErrorMessage: globalThis.MindMapI18n.t('js.non.riesco.a.importare.la.mappa.riprova')
+                messages: { 400: globalThis.MindMapI18n.t('js.import.invalid'), 413: globalThis.MindMapI18n.t('js.import.tooLarge') },
+                httpErrorMessage: globalThis.MindMapI18n.t('js.import.failed')
             });
-            if (!Number.isSafeInteger(result.id) || result.id <= 0) throw new Error(globalThis.MindMapI18n.t('js.risposta.del.server.non.valida'));
+            if (!Number.isSafeInteger(result.id) || result.id <= 0) throw new Error(globalThis.MindMapI18n.t('js.response.invalid'));
             location.assign(`/maps/${result.id}`);
         } catch (error) {
             importError.textContent = error.message;
@@ -263,14 +263,14 @@
         savingOrder = true;
         mapGrid.inert = true;
         orderStatus.hidden = false;
-        orderStatus.textContent = globalThis.MindMapI18n.t('js.sto.salvando.lordine.delle.mappe');
+        orderStatus.textContent = globalThis.MindMapI18n.t('js.maps.order.saving');
         try {
             await globalThis.MindMapHttp.request('/api/maps/order', {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ ids: ordered.map(card => Number(card.dataset.mapId)) })
             }, { format: 'empty', serverMessages: true,
-                messages: { 409: globalThis.MindMapI18n.t('js.lelenco.e.cambiato.ricarica.la.pagina.prima.di.riordinare.le.mapp') } });
-            orderStatus.textContent = globalThis.MindMapI18n.t('js.ordine.delle.mappe.salvato');
+                messages: { 409: globalThis.MindMapI18n.t('js.maps.order.changed') } });
+            orderStatus.textContent = globalThis.MindMapI18n.t('js.maps.order.saved');
         } catch (error) {
             mapGrid.append(...previous);
             orderStatus.textContent = error.message;

@@ -71,19 +71,19 @@ public class MapGameService {
 
     public TeacherPage teacherPage(Long id) {
         val teacher = accounts.findById(id).filter(account -> account.isEnabled())
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.pagina.dei.giochi.non.disponibile")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.gallery.unavailable")));
         return publicTeacherPage(teacher);
     }
 
     public TeacherPage teacherPage(String username) {
         val teacher = accounts.findByUsernameIgnoreCase(username).filter(account -> account.isEnabled())
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.pagina.dei.giochi.non.disponibile")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.gallery.unavailable")));
         return publicTeacherPage(teacher);
     }
 
     public TeacherPage teacherPageForGame(String token) {
         val map = repository.findByPublicToken(token)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.gioco.non.disponibile")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.game.unavailable")));
         return map.getOwner() == null ? null : teacherPage(map.getOwner().getId());
     }
 
@@ -110,7 +110,7 @@ public class MapGameService {
         val map = owned(id);
         val snapshot = maps.findMapWithNodes(id);
         if (snapshot.getNodes().stream().noneMatch(MapGameService::hasImage)) {
-            throw new IllegalArgumentException(Messages.text("backend.aggiungi.almeno.un.immagine.alla.mappa.prima.di.pubblicare.il.gio"));
+            throw new IllegalArgumentException(Messages.text("backend.game.image.required"));
         }
         snapshot.getNodes().forEach(node -> node.setImageCandidates(null));
         map.setPublishedSnapshot(gson.toJson(snapshot));
@@ -128,7 +128,7 @@ public class MapGameService {
 
     public MindMapDto published(String token) {
         val map = repository.findByPublicToken(token)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.gioco.non.disponibile")));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, Messages.text("backend.game.unavailable")));
         if (map.getPublishedSnapshot() == null) throw new ResponseStatusException(NOT_FOUND);
         return gson.fromJson(map.getPublishedSnapshot(), MindMapDto.class);
     }
@@ -205,17 +205,17 @@ public class MapGameService {
                     .distinct()
                     .toList();
             return hints.isEmpty()
-                    ? Messages.text("backend.osserva.i.dettagli.dellimmagine.e.prova.unaltra.casella.puoi.farc")
+                    ? Messages.text("backend.game.hint.default")
                     : hints.get(ThreadLocalRandom.current().nextInt(hints.size()));
         }
 
         public synchronized Result attempt(String runId, String cardId, Long nodeId) {
-            if (!id.equals(runId)) throw new ResponseStatusException(CONFLICT, Messages.text("backend.partita.sostituita.ricarica.il.gioco"));
+            if (!id.equals(runId)) throw new ResponseStatusException(CONFLICT, Messages.text("backend.game.run.replaced"));
             val answer = answers.get(cardId);
             val target = map.getNodes().stream().filter(n -> n.getId().equals(nodeId)).findFirst().orElse(null);
             if (answer == null || target == null || !hasImage(target)) throw new ResponseStatusException(BAD_REQUEST);
             if (finished != null || usedCards.contains(cardId) || matched.contains(nodeId)) {
-                throw new ResponseStatusException(CONFLICT, Messages.text("backend.immagine.o.casella.gia.completata"));
+                throw new ResponseStatusException(CONFLICT, Messages.text("backend.game.alreadyMatched"));
             }
             attempts++;
             val correct = answer.getImageUri().equals(originalImages.get(nodeId));
@@ -236,7 +236,7 @@ public class MapGameService {
             val level = 1 + matched.size() * 4 / Math.max(1, total);
             val prizes = map.getPrizes();
             val prize = prizes != null && prizes.size() == 5 && prizes.get(level - 1) != null
-                    ? prizes.get(level - 1) : Messages.text("backend.esploratore.delle.meraviglie");
+                    ? prizes.get(level - 1) : Messages.text("backend.game.award.default");
             return new Result(correct, hint, attempts, errors, matched.size(), total, seconds, level, prize, complete);
         }
     }
