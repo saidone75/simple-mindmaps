@@ -17,7 +17,7 @@
   -->
 
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" th:lang="${interfaceLanguage}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:lang="${interfaceLanguage}" th:dir="${interfaceDirection}">
 <head>
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
@@ -118,7 +118,7 @@
             </div>
             <output id="autosave-status" aria-live="polite"></output>
             <p id="editor-request-error" class="field-error" role="alert" hidden></p>
-            <div class="canvas-scroll-area">
+            <div class="canvas-scroll-area" dir="ltr">
                 <svg id="mindmap-canvas" viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg"></svg>
             </div>
             <div id="node-editor-overlay" class="node-editor-overlay side-panel">

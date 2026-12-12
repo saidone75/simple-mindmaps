@@ -7,6 +7,10 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Added
+
+- Localizzazione in arabo per interfaccia, gioco, messaggi e generazione AI, con selettore della lingua e disposizione da destra a sinistra.
+
 ### Changed
 
 - Lingua dell’interfaccia e delle nuove mappe AI scelta dal cookie dell’utente oppure, in sua assenza, dalle preferenze del browser; italiano come ripiego per lingue non supportate.

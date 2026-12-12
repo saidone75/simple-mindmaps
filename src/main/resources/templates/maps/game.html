@@ -17,7 +17,7 @@
   -->
 
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" th:lang="${interfaceLanguage}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:lang="${interfaceLanguage}" th:dir="${interfaceDirection}">
 <head>
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
@@ -80,8 +80,8 @@
         </aside>
         <section class="game-map-panel" aria-label="La tua mappa" th:aria-label="#{ui.game.map.label}">
             <div class="game-map-heading"><span><span aria-hidden="true">🗺️</span> <th:block th:text="#{ui.game.map.title}">La mappa delle scoperte</th:block></span><small><th:block th:text="#{ui.game.map.help}">Trascina lo sfondo con la manina per esplorare. Tocca un’immagine e poi la sua casella.</th:block></small></div>
-            <div class="game-board-scroll">
-                <div id="game-welcome" class="game-welcome">
+            <div class="game-board-scroll" dir="ltr">
+                <div id="game-welcome" class="game-welcome" th:dir="${interfaceDirection}">
                     <span aria-hidden="true">🧩</span>
                     <h2><th:block th:text="#{ui.game.welcome.title}">Mettiamo insieme le idee!</th:block></h2>
                     <p><th:block th:text="#{ui.game.welcome.help}">Accompagna ogni immagine al posto giusto.</th:block></p>

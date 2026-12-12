@@ -124,7 +124,7 @@
 .node-context-menu button {
     width: 100%;
     padding: 8px 10px;
-    text-align: left;
+    text-align: start;
     background: var(--surface);
     color: var(--ink);
     border: 1px solid var(--border);
@@ -455,7 +455,7 @@
     .publication-link label,
     .publication-link input { width: 100%; }
 
-    .publication-link form { margin-left: auto; }
+    .publication-link form { margin-inline-start: auto; }
 
     .publication-link button { width: auto; }
 
@@ -496,9 +496,9 @@
 #save-image-status { font-size: .75rem; color: var(--muted); }
 
 .publication-heading::-webkit-details-marker { display: none; }
-.publication-heading::after { content: "▸"; margin-left: auto; }
+.publication-heading::after { content: "▸"; margin-inline-start: auto; }
 .publication-card[open] > .publication-heading::after { content: "▾"; }
-.editor-file-tools { margin-left: auto; }
+.editor-file-tools { margin-inline-start: auto; }
 
 .image-link-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
