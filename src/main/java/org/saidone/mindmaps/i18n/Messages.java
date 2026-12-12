@@ -27,7 +27,7 @@ import java.util.ResourceBundle;
 import java.util.Set;
 
 public final class Messages {
-    private static final Set<String> SUPPORTED_LANGUAGES = Set.of("it", "en", "la", "el");
+    private static final Set<String> SUPPORTED_LANGUAGES = Set.of("it", "en", "la", "el", "ar");
     private static final ResourceBundle.Control CONTROL = ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_DEFAULT);
     private Messages() {}
 

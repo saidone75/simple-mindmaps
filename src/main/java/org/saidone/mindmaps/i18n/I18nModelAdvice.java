@@ -37,8 +37,10 @@ public class I18nModelAdvice {
     public void messages(Model model, HttpServletRequest request) {
         model.addAttribute("clientMessages", Messages.clientMessages());
         model.addAttribute("interfaceLanguage", Messages.locale().getLanguage());
+        model.addAttribute("interfaceDirection", "ar".equals(Messages.locale().getLanguage()) ? "rtl" : "ltr");
         val uri = UriComponentsBuilder.fromPath(request.getRequestURI()).query(request.getQueryString());
         model.addAttribute("italianLanguageUrl", uri.cloneBuilder().replaceQueryParam("lang", "it").build(true).toUriString());
+        model.addAttribute("arabicLanguageUrl", uri.cloneBuilder().replaceQueryParam("lang", "ar").build(true).toUriString());
         model.addAttribute("englishLanguageUrl", uri.cloneBuilder().replaceQueryParam("lang", "en").build(true).toUriString());
     }
 }
