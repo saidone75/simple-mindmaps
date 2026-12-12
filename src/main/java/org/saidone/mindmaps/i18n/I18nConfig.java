@@ -18,6 +18,7 @@
 
 package org.saidone.mindmaps.i18n;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.val;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,6 +50,7 @@ public class I18nConfig implements WebMvcConfigurer {
             }
         };
         resolver.setDefaultLocale(Locale.ITALIAN);
+        resolver.setDefaultLocaleFunction(I18nConfig::browserLocale);
         resolver.setCookieMaxAge(Duration.ofDays(365));
         resolver.setCookieHttpOnly(true);
         resolver.setCookieSameSite("Lax");
@@ -68,6 +70,17 @@ public class I18nConfig implements WebMvcConfigurer {
         interceptor.setIgnoreInvalidLocale(true);
         interceptor.setHttpMethods("GET");
         registry.addInterceptor(interceptor);
+    }
+
+    private static Locale browserLocale(HttpServletRequest request) {
+        val acceptLanguage = request.getHeader("Accept-Language");
+        if (acceptLanguage == null || acceptLanguage.isBlank()) return Locale.ITALIAN;
+        val locales = request.getLocales();
+        while (locales.hasMoreElements()) {
+            val language = locales.nextElement().getLanguage();
+            if (Messages.isSupported(language)) return Locale.forLanguageTag(language);
+        }
+        return Locale.ITALIAN;
     }
 
     private static Locale supportedLocale(String value) {

@@ -140,7 +140,7 @@ Per PNG e PDF, il server converte l’SVG dell’editor. Accetta SVG fino a **25
 
 ## Lingue dell’interfaccia
 
-L’applicazione supporta **italiano e inglese**. Usa i collegamenti *Italiano* e *English* in alto alla pagina; la scelta viene conservata nel cookie `mindmaps-language` per un anno. L’italiano è la lingua predefinita. Puoi cambiare lingua anche aggiungendo `?lang=it` o `?lang=en` all’indirizzo della pagina.
+L’applicazione supporta **italiano e inglese**. Usa i collegamenti *Italiano* e *English* in alto alla pagina; la scelta viene conservata nel cookie `mindmaps-language` per un anno e ha precedenza sulle preferenze del browser. Senza cookie viene usata la prima lingua supportata tra quelle preferite dal browser; se nessuna è supportata, viene usato l’italiano. Questa scelta determina anche la lingua delle nuove mappe AI. Puoi cambiare lingua anche aggiungendo `?lang=it` o `?lang=en` all’indirizzo della pagina.
 
 I cataloghi UTF-8 sono `src/main/resources/messages.properties` (italiano e fallback) e `messages_en.properties` (inglese). I template usano le espressioni Thymeleaf `#{chiave}`, il backend `Messages.text(...)` e il JavaScript `MindMapI18n.t(...)`. I testi dei nodi e le mappe già salvate restano invariati; la generazione AI di nuove mappe usa la lingua scelta, mentre la trascrizione da foto conserva quella della fotografia. Nell’editor, il cambio lingua attende il salvataggio delle modifiche.
 
