@@ -20,13 +20,11 @@ package org.saidone.mindmaps.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.val;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
 
@@ -40,36 +38,28 @@ public class ApplicationConfig {
         return new ObjectMapper();
     }
 
-    @Bean(name = "openAiRestTemplate")
-    public RestTemplate openAiRestTemplate() {
-        val requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout((int) Duration.ofSeconds(30).toMillis());
-        requestFactory.setReadTimeout((int) Duration.ofSeconds(180).toMillis());
-        return new RestTemplate(requestFactory);
-    }
-
     @Bean(name = "openAiRestClient")
-    public RestClient openAiRestClient(@Qualifier("openAiRestTemplate") RestTemplate openAiRestTemplate) {
-        return RestClient.builder(openAiRestTemplate)
+    public RestClient openAiRestClient() {
+        return RestClient.builder()
+                .requestFactory(requestFactory(30, 180))
                 .baseUrl("https://api.openai.com/v1")
                 .build();
     }
 
-    @Bean(name = "wikimediaRestTemplate")
-    public RestTemplate wikimediaRestTemplate() {
-        val requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout((int) Duration.ofSeconds(15).toMillis());
-        requestFactory.setReadTimeout((int) Duration.ofSeconds(30).toMillis());
-        return new RestTemplate(requestFactory);
-    }
-
     @Bean(name = "wikimediaRestClient")
-    public RestClient wikimediaRestClient(@Qualifier("wikimediaRestTemplate") RestTemplate wikimediaRestTemplate) {
-        return RestClient.builder(wikimediaRestTemplate)
+    public RestClient wikimediaRestClient() {
+        return RestClient.builder()
+                .requestFactory(requestFactory(15, 30))
                 .baseUrl("https://commons.wikimedia.org/w/api.php")
                 .defaultHeader("User-Agent", wikimediaUserAgent)
                 .defaultHeader("Accept", "application/json")
                 .build();
     }
 
+    private static SimpleClientHttpRequestFactory requestFactory(int connectSeconds, int readSeconds) {
+        val factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(connectSeconds));
+        factory.setReadTimeout(Duration.ofSeconds(readSeconds));
+        return factory;
+    }
 }
