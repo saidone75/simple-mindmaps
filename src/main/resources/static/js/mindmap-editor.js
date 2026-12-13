@@ -1593,10 +1593,13 @@ function updateImagePreview(value) {
 
 function updateImageStorageControl(uri) {
     if (imageSavePromise) return;
-    saveImageStatus.textContent = /^\/images\/[a-f0-9-]{36}$/.test(uri || '')
-        ? globalThis.MindMapI18n.t('js.image.storage.local')
-        : imageStorageSwitch.checked ? globalThis.MindMapI18n.t('js.image.storage.enabled')
-            : globalThis.MindMapI18n.t('js.image.storage.disabled');
+    let messageKey;
+    if (/^\/images\/[a-f0-9-]{36}$/.test(uri || '')) {
+        messageKey = 'js.image.storage.local';
+    } else {
+        messageKey = imageStorageSwitch.checked ? 'js.image.storage.enabled' : 'js.image.storage.disabled';
+    }
+    saveImageStatus.textContent = globalThis.MindMapI18n.t(messageKey);
 }
 
 function nextImageToStore() {
@@ -2156,9 +2159,16 @@ async function saveNode(node) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(node)
     });
-    if (autosaveStatus) autosaveStatus.textContent = failedEditorRequests.size
-        ? globalThis.MindMapI18n.t('js.saving.incomplete') : state.pendingAutosaves.size || state.autosaveCount > 1
-            ? globalThis.MindMapI18n.t('js.changes.waiting') : globalThis.MindMapI18n.t('js.changes.saved');
+    if (autosaveStatus) {
+        let messageKey;
+        if (failedEditorRequests.size) {
+            messageKey = 'js.saving.incomplete';
+        } else {
+            messageKey = state.pendingAutosaves.size || state.autosaveCount > 1
+                ? 'js.changes.waiting' : 'js.changes.saved';
+        }
+        autosaveStatus.textContent = globalThis.MindMapI18n.t(messageKey);
+    }
     if (/^https?:\/\//i.test(node.imageUri || "")) queueMicrotask(queueImageStorage);
 }
 

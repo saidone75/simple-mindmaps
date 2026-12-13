@@ -29,6 +29,7 @@ import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.util.Timeout;
 import org.apache.tika.Tika;
 import org.springframework.beans.factory.annotation.Value;
@@ -107,24 +108,7 @@ public class ImageDownloadService {
                 val request = new HttpGet(uri);
                 request.setHeader("User-Agent", userAgent);
                 request.setHeader("Accept", "image/*");
-                val result = client.execute(request, response -> {
-                    val status = response.getCode();
-                    if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
-                        val location = response.getFirstHeader("Location");
-                        if (location == null) throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.image.missing"));
-                        return new Result(location.getValue(), null);
-                    }
-                    if (status != 200 || response.getEntity() == null) {
-                        throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.forbidden"));
-                    }
-                    val entity = response.getEntity();
-                    if (entity.getContentLength() > MAX_BYTES) throw tooLarge();
-                    try (val stream = entity.getContent()) {
-                        val bytes = stream.readNBytes(MAX_BYTES + 1);
-                        if (bytes.length > MAX_BYTES) throw tooLarge();
-                        return new Result(null, bytes);
-                    }
-                });
+                val result = client.execute(request, ImageDownloadService::readResponse);
                 if (result.redirect() != null) {
                     uri = uri.resolve(result.redirect());
                     continue;
@@ -138,6 +122,25 @@ public class ImageDownloadService {
             throw new ResponseStatusException(BAD_REQUEST, Messages.text("backend.download.url.invalid"));
         } catch (IOException ex) {
             throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.failed"));
+        }
+    }
+
+    private static Result readResponse(ClassicHttpResponse response) throws IOException {
+        val status = response.getCode();
+        if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+            val location = response.getFirstHeader("Location");
+            if (location == null) throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.image.missing"));
+            return new Result(location.getValue(), null);
+        }
+        val entity = response.getEntity();
+        if (status != 200 || entity == null) {
+            throw new ResponseStatusException(BAD_GATEWAY, Messages.text("backend.download.forbidden"));
+        }
+        if (entity.getContentLength() > MAX_BYTES) throw tooLarge();
+        try (val stream = entity.getContent()) {
+            val bytes = stream.readNBytes(MAX_BYTES + 1);
+            if (bytes.length > MAX_BYTES) throw tooLarge();
+            return new Result(null, bytes);
         }
     }
 
