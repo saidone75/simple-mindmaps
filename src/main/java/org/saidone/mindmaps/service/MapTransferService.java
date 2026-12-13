@@ -23,6 +23,7 @@ import com.google.gson.Gson;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.saidone.mindmaps.dto.MindMapDto;
+import org.saidone.mindmaps.dto.NodeDto;
 import org.saidone.mindmaps.model.MapImage;
 import org.saidone.mindmaps.repository.MapImageRepository;
 import org.saidone.mindmaps.security.CurrentUserService;
@@ -279,35 +280,45 @@ public class MapTransferService {
                 || map.getNodes() == null || map.getNodes().isEmpty() || map.getNodes().size() > 1000) throw invalid(Messages.text("backend.import.structure.invalid"));
         if (map.getPrizes() != null && (map.getPrizes().size() != 5
                 || map.getPrizes().stream().anyMatch(prize -> prize == null || prize.isBlank() || prize.length() > 120))) throw invalid(Messages.text("backend.prizes.invalid"));
-        val nodesById = new HashMap<Long, org.saidone.mindmaps.dto.NodeDto>();
+        val nodesById = new HashMap<Long, NodeDto>();
         int roots = 0;
         for (val node : map.getNodes()) {
-            if (node == null || node.getId() == null || nodesById.putIfAbsent(node.getId(), node) != null || node.getText() == null || node.getText().length() > 2000
-                    || node.getX() == null || node.getY() == null || Math.abs((long) node.getX()) > 1000000 || Math.abs((long) node.getY()) > 1000000
-                    || node.getImageCandidates() != null && node.getImageCandidates().size() > 9) throw invalid(Messages.text("backend.node.data.invalid"));
-            if (node.getFontSize() == null || node.getFontSize() < 8 || node.getFontSize() > 120
-                    || node.getColor() == null || node.getColor().length() > 100
-                    || node.getShape() == null || node.getShape().length() > 50
-                    || node.getBranchColor() == null || node.getBranchColor().length() > 100
-                    || node.getBranchStyle() == null || node.getBranchStyle().length() > 50
-                    || tooLong(node.getDescription(), 2000) || tooLong(node.getHint(), 280)
-                    || tooLong(node.getHint2(), 280) || tooLong(node.getHint3(), 280)
-                    || tooLong(node.getBranchText(), 2000) || tooLong(node.getEmoji(), 100)
-                    || tooLong(node.getTextColor(), 100)
-                    || invalidSize(node.getNodeWidth()) || invalidSize(node.getNodeHeight())
-                    || invalidSize(node.getImageWidth()) || invalidSize(node.getImageHeight())) throw invalid(Messages.text("backend.node.data.invalid"));
+            validateNodeData(node, nodesById);
+            validateNodeProperties(node);
             if (node.getParentId() == null) roots++;
         }
         if (roots != 1) throw invalid(Messages.text("backend.map.root.single"));
-        for (val node : map.getNodes()) {
-            val visited = new HashSet<Long>();
-            var current = node;
-            while (current != null) {
-                if (!visited.add(current.getId())) throw invalid(Messages.text("backend.map.cycle"));
-                val parent = current.getParentId();
-                if (parent != null && !nodesById.containsKey(parent)) throw invalid(Messages.text("backend.node.parent.missing"));
-                current = nodesById.get(parent);
-            }
+        for (val node : map.getNodes()) validateNodeAncestry(node, nodesById);
+    }
+
+    private static void validateNodeData(NodeDto node, Map<Long, NodeDto> nodesById) {
+        if (node == null || node.getId() == null || nodesById.putIfAbsent(node.getId(), node) != null || node.getText() == null || node.getText().length() > 2000
+                || node.getX() == null || node.getY() == null || Math.abs((long) node.getX()) > 1000000 || Math.abs((long) node.getY()) > 1000000
+                || node.getImageCandidates() != null && node.getImageCandidates().size() > 9) throw invalid(Messages.text("backend.node.data.invalid"));
+    }
+
+    private static void validateNodeProperties(NodeDto node) {
+        if (node.getFontSize() == null || node.getFontSize() < 8 || node.getFontSize() > 120
+                || node.getColor() == null || node.getColor().length() > 100
+                || node.getShape() == null || node.getShape().length() > 50
+                || node.getBranchColor() == null || node.getBranchColor().length() > 100
+                || node.getBranchStyle() == null || node.getBranchStyle().length() > 50
+                || tooLong(node.getDescription(), 2000) || tooLong(node.getHint(), 280)
+                || tooLong(node.getHint2(), 280) || tooLong(node.getHint3(), 280)
+                || tooLong(node.getBranchText(), 2000) || tooLong(node.getEmoji(), 100)
+                || tooLong(node.getTextColor(), 100)
+                || invalidSize(node.getNodeWidth()) || invalidSize(node.getNodeHeight())
+                || invalidSize(node.getImageWidth()) || invalidSize(node.getImageHeight())) throw invalid(Messages.text("backend.node.data.invalid"));
+    }
+
+    private static void validateNodeAncestry(NodeDto node, Map<Long, NodeDto> nodesById) {
+        val visited = new HashSet<Long>();
+        var current = node;
+        while (current != null) {
+            if (!visited.add(current.getId())) throw invalid(Messages.text("backend.map.cycle"));
+            val parent = current.getParentId();
+            if (parent != null && !nodesById.containsKey(parent)) throw invalid(Messages.text("backend.node.parent.missing"));
+            current = nodesById.get(parent);
         }
     }
 
