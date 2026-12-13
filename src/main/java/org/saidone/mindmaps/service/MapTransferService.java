@@ -165,6 +165,20 @@ public class MapTransferService {
     public Long importMap(byte[] data) {
         if (data.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.transfer.tooLarge"));
         val archive = data.length >= 2 && data[0] == 'P' && data[1] == 'K' ? readArchive(data) : Map.<String, byte[]>of();
+        val parsed = parseDocument(data, archive);
+        val document = parsed.document();
+        if (document == null || !"alice-mindmap".equals(document.format()) || document.version() != 1
+                || document.map() == null || document.images() == null) throw invalid(Messages.text("backend.import.version.unsupported"));
+        val map = document.map();
+        validate(map);
+        if (document.images().size() > 10000) throw invalid(Messages.text("backend.import.images.tooMany"));
+        val prepared = prepareImages(map, document, parsed.zipDocument(), archive);
+        return storeImportedMap(map, prepared);
+    }
+
+    private record ParsedDocument(Document document, ZipDocument zipDocument) {}
+
+    private static ParsedDocument parseDocument(byte[] data, Map<String, byte[]> archive) {
         final Document document;
         final ZipDocument zipDocument;
         try {
@@ -179,36 +193,44 @@ public class MapTransferService {
         } catch (RuntimeException ex) {
             throw invalid(Messages.text("backend.import.map.invalid"));
         }
-        if (document == null || !"alice-mindmap".equals(document.format()) || document.version() != 1
-                || document.map() == null || document.images() == null) throw invalid(Messages.text("backend.import.version.unsupported"));
-        val map = document.map();
-        validate(map);
-        if (document.images().size() > 10000) throw invalid(Messages.text("backend.import.images.tooMany"));
+        return new ParsedDocument(document, zipDocument);
+    }
+
+    private Map<String, ImageDownloadService.Download> prepareImages(MindMapDto map, Document document,
+                                                                    ZipDocument zipDocument, Map<String, byte[]> archive) {
         val prepared = new LinkedHashMap<String, ImageDownloadService.Download>();
         transformImages(map, source -> {
-            if (source == null) return null;
+            if (source == null || prepared.containsKey(source)) return source;
             if (source.startsWith("/images/")) {
-                if (!prepared.containsKey(source)) {
-                    if (zipDocument != null) {
-                        val asset = zipDocument.images().get(source);
-                        if (asset == null || asset.path() == null || !asset.path().startsWith("images/")
-                                || !archive.containsKey(asset.path())) throw invalid(Messages.text("backend.import.image.missing"));
-                        prepared.put(source, normalize(asset.mediaType(), archive.get(asset.path())));
-                    } else {
-                        val asset = document.images().get(source);
-                        if (asset == null || asset.mediaType() == null || asset.base64() == null) throw invalid(Messages.text("backend.import.image.missing"));
-                        prepared.put(source, decode(asset.mediaType(), asset.base64()));
-                    }
-                }
+                prepared.put(source, readImportedImage(source, document, zipDocument, archive));
             } else if (source.startsWith("data:")) {
-                if (!prepared.containsKey(source)) {
-                    val separator = source.indexOf(";base64,");
-                    if (separator < 0) throw invalid(Messages.text("backend.image.embedded.invalid"));
-                    prepared.put(source, decode(source.substring(5, separator), source.substring(separator + 8)));
-                }
-            } else if (!source.matches("https?://[^\\s]+")) throw invalid(Messages.text("backend.image.url.invalid"));
+                val separator = source.indexOf(";base64,");
+                if (separator < 0) throw invalid(Messages.text("backend.image.embedded.invalid"));
+                prepared.put(source, decode(source.substring(5, separator), source.substring(separator + 8)));
+            } else if (!source.matches("https?://[^\\s]+")) {
+                throw invalid(Messages.text("backend.image.url.invalid"));
+            }
             return source;
         });
+        return prepared;
+    }
+
+    private ImageDownloadService.Download readImportedImage(String source, Document document,
+                                                            ZipDocument zipDocument, Map<String, byte[]> archive) {
+        if (zipDocument != null) {
+            val asset = zipDocument.images().get(source);
+            if (asset == null || asset.path() == null || !asset.path().startsWith("images/")
+                    || !archive.containsKey(asset.path())) throw invalid(Messages.text("backend.import.image.missing"));
+            return normalize(asset.mediaType(), archive.get(asset.path()));
+        }
+        val asset = document.images().get(source);
+        if (asset == null || asset.mediaType() == null || asset.base64() == null) {
+            throw invalid(Messages.text("backend.import.image.missing"));
+        }
+        return decode(asset.mediaType(), asset.base64());
+    }
+
+    private Long storeImportedMap(MindMapDto map, Map<String, ImageDownloadService.Download> prepared) {
         val owner = users.getCurrentUser();
         val written = new ArrayList<String>();
         try {
