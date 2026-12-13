@@ -1229,64 +1229,70 @@ function snapToGrid(value) {
 }
 
 function applyPointerMove(event) {
-    if (state.drag) {
-        if (!state.drag.moved) return false;
-        const node = getNodeById(state.drag.nodeId);
-        if (!node) return false;
-        const point = toSvgPoint(event);
-        if (!state.drag.overlayHidden && state.drag.moved) {
-            hideNodeEditorOverlay();
-            state.drag.overlayHidden = true;
-        }
-        const x = snapToGrid(Math.round(point.x - state.drag.offsetX));
-        const y = snapToGrid(Math.round(point.y - state.drag.offsetY));
-        if (x === node.x && y === node.y) return false;
-        node.x = x;
-        node.y = y;
-        scheduleAutosave(node);
-        return true;
-    }
-    if (state.resize) {
-        const node = getNodeById(state.resize.nodeId);
-        if (!node) return false;
-        const point = toSvgPoint(event);
-        if (state.resize.mode === 'image-pan') {
-            const offset = (initial, delta, overflow) => overflow > .01
-                ? Math.max(0, Math.min(100, Math.round(initial - delta / overflow * 100))) : initial;
-            const x = offset(state.resize.positionX, point.x - state.resize.startX, state.resize.overflowX);
-            const y = offset(state.resize.positionY, point.y - state.resize.startY, state.resize.overflowY);
-            if (x === node.imagePositionX && y === node.imagePositionY) return false;
-            node.imagePositionX = x;
-            node.imagePositionY = y;
-            scheduleAutosave(node);
-            return true;
-        }
-        if (state.resize.mode === "node") {
-            const intrinsic = getIntrinsicNodeSize(node);
-            const width = Math.max(intrinsic.width, clampNodeWidth(snapToGrid(point.x - state.resize.startX + state.resize.pointerOffsetX)));
-            const height = Math.max(intrinsic.height, clampNodeHeight(snapToGrid(point.y - state.resize.startY + state.resize.pointerOffsetY)));
-            if (width === node.nodeWidth && height === node.nodeHeight) return false;
-            node.nodeWidth = width;
-            node.nodeHeight = height;
-        } else {
-            const width = clampImageSize(snapToGrid(point.x - state.resize.anchorX + state.resize.pointerOffsetX));
-            const height = clampImageSize(snapToGrid(point.y - state.resize.anchorY + state.resize.pointerOffsetY));
-            if (width === node.imageWidth && height === node.imageHeight) return false;
-            node.imageWidth = width;
-            node.imageHeight = height;
-            if (imageWidthInput) imageWidthInput.value = width;
-            if (imageHeightInput) imageHeightInput.value = height;
-            updateImageSizeLabels();
-        }
-        scheduleAutosave(node);
-        return true;
-    }
+    if (state.drag) return moveDraggedNode(event);
+    if (state.resize) return applyResizePointerMove(event);
     if (state.pan && canvasViewport) {
         if (Math.hypot(event.clientX - state.pan.startClientX, event.clientY - state.pan.startClientY) > 3) state.pan.moved = true;
         canvasViewport.scrollLeft = state.pan.startScrollLeft - (event.clientX - state.pan.startClientX);
         canvasViewport.scrollTop = state.pan.startScrollTop - (event.clientY - state.pan.startClientY);
     }
     return false;
+}
+
+function moveDraggedNode(event) {
+    if (!state.drag.moved) return false;
+    const node = getNodeById(state.drag.nodeId);
+    if (!node) return false;
+    const point = toSvgPoint(event);
+    if (!state.drag.overlayHidden) {
+        hideNodeEditorOverlay();
+        state.drag.overlayHidden = true;
+    }
+    const x = snapToGrid(Math.round(point.x - state.drag.offsetX));
+    const y = snapToGrid(Math.round(point.y - state.drag.offsetY));
+    if (x === node.x && y === node.y) return false;
+    node.x = x;
+    node.y = y;
+    scheduleAutosave(node);
+    return true;
+}
+
+function applyResizePointerMove(event) {
+    const node = getNodeById(state.resize.nodeId);
+    if (!node) return false;
+    const point = toSvgPoint(event);
+    if (state.resize.mode === 'image-pan') return moveNodeImage(node, point);
+    if (state.resize.mode === "node") {
+        const intrinsic = getIntrinsicNodeSize(node);
+        const width = Math.max(intrinsic.width, clampNodeWidth(snapToGrid(point.x - state.resize.startX + state.resize.pointerOffsetX)));
+        const height = Math.max(intrinsic.height, clampNodeHeight(snapToGrid(point.y - state.resize.startY + state.resize.pointerOffsetY)));
+        if (width === node.nodeWidth && height === node.nodeHeight) return false;
+        node.nodeWidth = width;
+        node.nodeHeight = height;
+    } else {
+        const width = clampImageSize(snapToGrid(point.x - state.resize.anchorX + state.resize.pointerOffsetX));
+        const height = clampImageSize(snapToGrid(point.y - state.resize.anchorY + state.resize.pointerOffsetY));
+        if (width === node.imageWidth && height === node.imageHeight) return false;
+        node.imageWidth = width;
+        node.imageHeight = height;
+        if (imageWidthInput) imageWidthInput.value = width;
+        if (imageHeightInput) imageHeightInput.value = height;
+        updateImageSizeLabels();
+    }
+    scheduleAutosave(node);
+    return true;
+}
+
+function moveNodeImage(node, point) {
+    const offset = (initial, delta, overflow) => overflow > .01
+        ? Math.max(0, Math.min(100, Math.round(initial - delta / overflow * 100))) : initial;
+    const x = offset(state.resize.positionX, point.x - state.resize.startX, state.resize.overflowX);
+    const y = offset(state.resize.positionY, point.y - state.resize.startY, state.resize.overflowY);
+    if (x === node.imagePositionX && y === node.imagePositionY) return false;
+    node.imagePositionX = x;
+    node.imagePositionY = y;
+    scheduleAutosave(node);
+    return true;
 }
 
 function queuePointerMove(event) {
