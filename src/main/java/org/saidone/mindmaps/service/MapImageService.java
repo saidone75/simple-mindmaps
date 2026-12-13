@@ -83,18 +83,23 @@ public class MapImageService {
                 throw new ResponseStatusException(CONFLICT, Messages.text("backend.image.source.changed"));
             }
             images.save(image);
-            val reference = "/images/" + image.getId();
+            val reference = String.format("/images/%s", image.getId());
             node.setImageUri(reference);
-            // Use the same reference in alternatives, preserving duplicate detection.
-            for (val other : nodes.findByMapIdOrderByIdAsc(node.getMapId())) {
-                if (other.getImageCandidates() != null && other.getImageCandidates().contains(source)) {
-                    other.setImageCandidates(other.getImageCandidates().stream()
-                            .map(candidate -> source.equals(candidate) ? reference : candidate).toList());
-                }
-            }
+            updateImageCandidates(node.getMapId(), source, reference);
             nodes.save(node);
             return mapper.toDto(node);
         });
+    }
+
+    private void updateImageCandidates(Long mapId, String source, String reference) {
+        // Use the same reference in alternatives, preserving duplicate detection.
+        for (val node : nodes.findByMapIdOrderByIdAsc(mapId)) {
+            val candidates = node.getImageCandidates();
+            if (candidates != null && candidates.contains(source)) {
+                node.setImageCandidates(candidates.stream()
+                        .map(candidate -> source.equals(candidate) ? reference : candidate).toList());
+            }
+        }
     }
 
     public MapImage get(UUID id) {
