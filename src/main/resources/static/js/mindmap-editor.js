@@ -2443,33 +2443,12 @@ function applyOrganicLayout() {
     // first; only the affected node moves outwards when a rectangle blocks it.
     const placed = [];
     const radii = new Map();
-    const axisInterval = (direction, offset, clearance) => {
-        if (Math.abs(direction) < 1e-10) {
-            return Math.abs(offset) < clearance ? [-Infinity, Infinity] : null;
-        }
-        const first = (offset - clearance) / direction;
-        const last = (offset + clearance) / direction;
-        return [Math.min(first, last), Math.max(first, last)];
-    };
     for (const { node, depth, angle } of placements.sort((a, b) => a.depth - b.depth)) {
         const size = sizes.get(node.id);
         const dx = Math.cos(angle);
         const dy = Math.sin(angle);
-        let radius = depth === 0 ? 0 : (radii.get(node.parentId) || 0) + padding;
-        const blocked = [];
-        for (const other of placed) {
-            const x = axisInterval(dx, other.x - MAP_CENTER_X, (size.width + other.width) / 2 + padding);
-            const y = axisInterval(dy, other.y - MAP_CENTER_Y, (size.height + other.height) / 2 + padding);
-            if (!x || !y) continue;
-            const start = Math.max(x[0], y[0]);
-            const end = Math.min(x[1], y[1]);
-            if (start < end && end >= radius) blocked.push([start, end]);
-        }
-        blocked.sort((a, b) => a[0] - b[0]);
-        for (const [start, end] of blocked) {
-            if (start > radius) break;
-            if (end >= radius) radius = end + 1;
-        }
+        const minimumRadius = depth === 0 ? 0 : (radii.get(node.parentId) || 0) + padding;
+        const radius = findFreeLayoutRadius(minimumRadius, dx, dy, size, placed, padding);
         const x = MAP_CENTER_X + dx * radius;
         const y = MAP_CENTER_Y + dy * radius;
         node.x = Math.round(x - size.width / 2);
@@ -2479,6 +2458,33 @@ function applyOrganicLayout() {
         placed.push({ x: node.x + size.width / 2, y: node.y + size.height / 2, ...size });
     }
     return root;
+}
+
+function axisInterval(direction, offset, clearance) {
+    if (Math.abs(direction) < 1e-10) {
+        return Math.abs(offset) < clearance ? [-Infinity, Infinity] : null;
+    }
+    const first = (offset - clearance) / direction;
+    const last = (offset + clearance) / direction;
+    return [Math.min(first, last), Math.max(first, last)];
+}
+
+function findFreeLayoutRadius(radius, dx, dy, size, placed, padding) {
+    const blocked = [];
+    for (const other of placed) {
+        const x = axisInterval(dx, other.x - MAP_CENTER_X, (size.width + other.width) / 2 + padding);
+        const y = axisInterval(dy, other.y - MAP_CENTER_Y, (size.height + other.height) / 2 + padding);
+        if (!x || !y) continue;
+        const start = Math.max(x[0], y[0]);
+        const end = Math.min(x[1], y[1]);
+        if (start < end && end >= radius) blocked.push([start, end]);
+    }
+    blocked.sort((a, b) => a[0] - b[0]);
+    for (const [start, end] of blocked) {
+        if (start > radius) break;
+        if (end >= radius) radius = end + 1;
+    }
+    return radius;
 }
 
 function getLayoutNodeSize(node) {
