@@ -484,27 +484,7 @@ public class MindMapService {
     @Transactional
     public RestoredMap restoreMap(Long mapId, MindMapDto snapshot) {
         val map = getMap(mapId);
-        val invalid = new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.map.state.invalid"));
-        if (snapshot == null || snapshot.getNodes() == null || snapshot.getNodes().isEmpty()
-                || snapshot.getTitle() == null || snapshot.getTitle().isBlank()) throw invalid;
-        val sources = new LinkedHashMap<Long, NodeDto>();
-        for (val source : snapshot.getNodes()) {
-            if (source == null || source.getId() == null || sources.putIfAbsent(source.getId(), source) != null
-                    || source.getText() == null || source.getX() == null || source.getY() == null
-                    || source.getColor() == null || source.getFontSize() == null || source.getShape() == null
-                    || source.getBranchColor() == null || source.getBranchStyle() == null) throw invalid;
-        }
-        for (val source : sources.values()) {
-            val visited = new HashSet<Long>();
-            NodeDto current = source;
-            while (current != null) {
-                if (!visited.add(current.getId())) throw invalid;
-                val parent = current.getParentId();
-                if (parent != null && !sources.containsKey(parent)) throw invalid;
-                current = parent == null ? null : sources.get(parent);
-            }
-        }
-        if (snapshot.getBackgroundColor() != null && !snapshot.getBackgroundColor().matches("#[0-9a-fA-F]{6}")) throw invalid;
+        val sources = validateRestoreSnapshot(snapshot);
         val existing = nodeRepository.findByMapIdOrderByIdAsc(mapId);
         val byId = new HashMap<Long, Node>();
         existing.forEach(node -> byId.put(node.getId(), node));
@@ -534,6 +514,34 @@ public class MindMapService {
         mindMapRepository.save(map);
         nodeRepository.flush();
         return new RestoredMap(findMapWithNodes(mapId), ids);
+    }
+
+    private static Map<Long, NodeDto> validateRestoreSnapshot(MindMapDto snapshot) {
+        val invalid = new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, Messages.text("backend.map.state.invalid"));
+        if (snapshot == null || snapshot.getNodes() == null || snapshot.getNodes().isEmpty()
+                || snapshot.getTitle() == null || snapshot.getTitle().isBlank()) throw invalid;
+        val sources = new LinkedHashMap<Long, NodeDto>();
+        for (val source : snapshot.getNodes()) {
+            if (source == null || source.getId() == null || sources.putIfAbsent(source.getId(), source) != null
+                    || source.getText() == null || source.getX() == null || source.getY() == null
+                    || source.getColor() == null || source.getFontSize() == null || source.getShape() == null
+                    || source.getBranchColor() == null || source.getBranchStyle() == null) throw invalid;
+        }
+        for (val source : sources.values()) validateRestoredNodeAncestry(source, sources, invalid);
+        if (snapshot.getBackgroundColor() != null && !snapshot.getBackgroundColor().matches("#[0-9a-fA-F]{6}")) throw invalid;
+        return sources;
+    }
+
+    private static void validateRestoredNodeAncestry(NodeDto source, Map<Long, NodeDto> sources,
+                                                      ResponseStatusException invalid) {
+        val visited = new HashSet<Long>();
+        var current = source;
+        while (current != null) {
+            if (!visited.add(current.getId())) throw invalid;
+            val parent = current.getParentId();
+            if (parent != null && !sources.containsKey(parent)) throw invalid;
+            current = parent == null ? null : sources.get(parent);
+        }
     }
 
     @Transactional

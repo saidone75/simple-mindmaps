@@ -138,35 +138,43 @@ public class MapGenerationApplicationService {
             indices[i] = retained.size();
             retained.add(normalizeNodeDescription(original.get(i)));
         }
+        remapRetainedParents(original, indices);
+        generated.setNodes(retained);
+    }
+
+
+    private void remapRetainedParents(List<NodeDto> original, int[] indices) {
         for (int i = 0; i < original.size(); i++) {
             if (indices[i] < 0) continue;
             val node = original.get(i);
             if (i == 0) {
                 node.setParentId(null);
-                continue;
+            } else {
+                node.setParentId(findRetainedParent(original, indices, i));
             }
-            Long parent = node.getParentId();
-            int cursor = i;
-            // References use the original indices. Skip discarded ancestors without
-            // ever interpreting an old index as an index into the compacted list.
-            while (parent != null) {
-                if (parent < 0 || parent >= cursor) {
-                    throw new IllegalStateException(Messages.text("backend.generation.links.invalid"));
-                }
-                val index = parent.intValue();
-                if (indices[index] >= 0) break;
-                val ancestor = original.get(index);
-                if (ancestor == null) {
-                    throw new IllegalStateException(Messages.text("backend.generation.parent.missing"));
-                }
-                cursor = index;
-                parent = ancestor.getParentId();
-            }
-            node.setParentId(parent == null ? 0L : (long) indices[parent.intValue()]);
         }
-        generated.setNodes(retained);
     }
 
+    private long findRetainedParent(List<NodeDto> original, int[] indices, int nodeIndex) {
+        Long parent = original.get(nodeIndex).getParentId();
+        int cursor = nodeIndex;
+        // References use the original indices. Skip discarded ancestors without
+        // ever interpreting an old index as an index into the compacted list.
+        while (parent != null) {
+            if (parent < 0 || parent >= cursor) {
+                throw new IllegalStateException(Messages.text("backend.generation.links.invalid"));
+            }
+            val index = parent.intValue();
+            if (indices[index] >= 0) break;
+            val ancestor = original.get(index);
+            if (ancestor == null) {
+                throw new IllegalStateException(Messages.text("backend.generation.parent.missing"));
+            }
+            cursor = index;
+            parent = ancestor.getParentId();
+        }
+        return parent == null ? 0L : (long) indices[parent.intValue()];
+    }
 
     private void enforceDepth(MindMapDto generated, Integer requestedMaxDepth) {
         int targetDepth = requestedMaxDepth == null ? 3 : requestedMaxDepth;

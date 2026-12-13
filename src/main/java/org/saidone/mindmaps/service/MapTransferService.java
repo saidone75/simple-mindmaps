@@ -23,6 +23,7 @@ import com.google.gson.Gson;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.saidone.mindmaps.dto.MindMapDto;
+import org.saidone.mindmaps.dto.NodeDto;
 import org.saidone.mindmaps.model.MapImage;
 import org.saidone.mindmaps.repository.MapImageRepository;
 import org.saidone.mindmaps.security.CurrentUserService;
@@ -165,6 +166,20 @@ public class MapTransferService {
     public Long importMap(byte[] data) {
         if (data.length > MAX_FILE_BYTES) throw invalid(Messages.text("backend.transfer.tooLarge"));
         val archive = data.length >= 2 && data[0] == 'P' && data[1] == 'K' ? readArchive(data) : Map.<String, byte[]>of();
+        val parsed = parseDocument(data, archive);
+        val document = parsed.document();
+        if (document == null || !"alice-mindmap".equals(document.format()) || document.version() != 1
+                || document.map() == null || document.images() == null) throw invalid(Messages.text("backend.import.version.unsupported"));
+        val map = document.map();
+        validate(map);
+        if (document.images().size() > 10000) throw invalid(Messages.text("backend.import.images.tooMany"));
+        val prepared = prepareImages(map, document, parsed.zipDocument(), archive);
+        return storeImportedMap(map, prepared);
+    }
+
+    private record ParsedDocument(Document document, ZipDocument zipDocument) {}
+
+    private static ParsedDocument parseDocument(byte[] data, Map<String, byte[]> archive) {
         final Document document;
         final ZipDocument zipDocument;
         try {
@@ -179,36 +194,44 @@ public class MapTransferService {
         } catch (RuntimeException ex) {
             throw invalid(Messages.text("backend.import.map.invalid"));
         }
-        if (document == null || !"alice-mindmap".equals(document.format()) || document.version() != 1
-                || document.map() == null || document.images() == null) throw invalid(Messages.text("backend.import.version.unsupported"));
-        val map = document.map();
-        validate(map);
-        if (document.images().size() > 10000) throw invalid(Messages.text("backend.import.images.tooMany"));
+        return new ParsedDocument(document, zipDocument);
+    }
+
+    private Map<String, ImageDownloadService.Download> prepareImages(MindMapDto map, Document document,
+                                                                    ZipDocument zipDocument, Map<String, byte[]> archive) {
         val prepared = new LinkedHashMap<String, ImageDownloadService.Download>();
         transformImages(map, source -> {
-            if (source == null) return null;
+            if (source == null || prepared.containsKey(source)) return source;
             if (source.startsWith("/images/")) {
-                if (!prepared.containsKey(source)) {
-                    if (zipDocument != null) {
-                        val asset = zipDocument.images().get(source);
-                        if (asset == null || asset.path() == null || !asset.path().startsWith("images/")
-                                || !archive.containsKey(asset.path())) throw invalid(Messages.text("backend.import.image.missing"));
-                        prepared.put(source, normalize(asset.mediaType(), archive.get(asset.path())));
-                    } else {
-                        val asset = document.images().get(source);
-                        if (asset == null || asset.mediaType() == null || asset.base64() == null) throw invalid(Messages.text("backend.import.image.missing"));
-                        prepared.put(source, decode(asset.mediaType(), asset.base64()));
-                    }
-                }
+                prepared.put(source, readImportedImage(source, document, zipDocument, archive));
             } else if (source.startsWith("data:")) {
-                if (!prepared.containsKey(source)) {
-                    val separator = source.indexOf(";base64,");
-                    if (separator < 0) throw invalid(Messages.text("backend.image.embedded.invalid"));
-                    prepared.put(source, decode(source.substring(5, separator), source.substring(separator + 8)));
-                }
-            } else if (!source.matches("https?://[^\\s]+")) throw invalid(Messages.text("backend.image.url.invalid"));
+                val separator = source.indexOf(";base64,");
+                if (separator < 0) throw invalid(Messages.text("backend.image.embedded.invalid"));
+                prepared.put(source, decode(source.substring(5, separator), source.substring(separator + 8)));
+            } else if (!source.matches("https?://[^\\s]+")) {
+                throw invalid(Messages.text("backend.image.url.invalid"));
+            }
             return source;
         });
+        return prepared;
+    }
+
+    private ImageDownloadService.Download readImportedImage(String source, Document document,
+                                                            ZipDocument zipDocument, Map<String, byte[]> archive) {
+        if (zipDocument != null) {
+            val asset = zipDocument.images().get(source);
+            if (asset == null || asset.path() == null || !asset.path().startsWith("images/")
+                    || !archive.containsKey(asset.path())) throw invalid(Messages.text("backend.import.image.missing"));
+            return normalize(asset.mediaType(), archive.get(asset.path()));
+        }
+        val asset = document.images().get(source);
+        if (asset == null || asset.mediaType() == null || asset.base64() == null) {
+            throw invalid(Messages.text("backend.import.image.missing"));
+        }
+        return decode(asset.mediaType(), asset.base64());
+    }
+
+    private Long storeImportedMap(MindMapDto map, Map<String, ImageDownloadService.Download> prepared) {
         val owner = users.getCurrentUser();
         val written = new ArrayList<String>();
         try {
@@ -257,35 +280,45 @@ public class MapTransferService {
                 || map.getNodes() == null || map.getNodes().isEmpty() || map.getNodes().size() > 1000) throw invalid(Messages.text("backend.import.structure.invalid"));
         if (map.getPrizes() != null && (map.getPrizes().size() != 5
                 || map.getPrizes().stream().anyMatch(prize -> prize == null || prize.isBlank() || prize.length() > 120))) throw invalid(Messages.text("backend.prizes.invalid"));
-        val nodesById = new HashMap<Long, org.saidone.mindmaps.dto.NodeDto>();
+        val nodesById = new HashMap<Long, NodeDto>();
         int roots = 0;
         for (val node : map.getNodes()) {
-            if (node == null || node.getId() == null || nodesById.putIfAbsent(node.getId(), node) != null || node.getText() == null || node.getText().length() > 2000
-                    || node.getX() == null || node.getY() == null || Math.abs((long) node.getX()) > 1000000 || Math.abs((long) node.getY()) > 1000000
-                    || node.getImageCandidates() != null && node.getImageCandidates().size() > 9) throw invalid(Messages.text("backend.node.data.invalid"));
-            if (node.getFontSize() == null || node.getFontSize() < 8 || node.getFontSize() > 120
-                    || node.getColor() == null || node.getColor().length() > 100
-                    || node.getShape() == null || node.getShape().length() > 50
-                    || node.getBranchColor() == null || node.getBranchColor().length() > 100
-                    || node.getBranchStyle() == null || node.getBranchStyle().length() > 50
-                    || tooLong(node.getDescription(), 2000) || tooLong(node.getHint(), 280)
-                    || tooLong(node.getHint2(), 280) || tooLong(node.getHint3(), 280)
-                    || tooLong(node.getBranchText(), 2000) || tooLong(node.getEmoji(), 100)
-                    || tooLong(node.getTextColor(), 100)
-                    || invalidSize(node.getNodeWidth()) || invalidSize(node.getNodeHeight())
-                    || invalidSize(node.getImageWidth()) || invalidSize(node.getImageHeight())) throw invalid(Messages.text("backend.node.data.invalid"));
+            validateNodeData(node, nodesById);
+            validateNodeProperties(node);
             if (node.getParentId() == null) roots++;
         }
         if (roots != 1) throw invalid(Messages.text("backend.map.root.single"));
-        for (val node : map.getNodes()) {
-            val visited = new HashSet<Long>();
-            var current = node;
-            while (current != null) {
-                if (!visited.add(current.getId())) throw invalid(Messages.text("backend.map.cycle"));
-                val parent = current.getParentId();
-                if (parent != null && !nodesById.containsKey(parent)) throw invalid(Messages.text("backend.node.parent.missing"));
-                current = nodesById.get(parent);
-            }
+        for (val node : map.getNodes()) validateNodeAncestry(node, nodesById);
+    }
+
+    private static void validateNodeData(NodeDto node, Map<Long, NodeDto> nodesById) {
+        if (node == null || node.getId() == null || nodesById.putIfAbsent(node.getId(), node) != null || node.getText() == null || node.getText().length() > 2000
+                || node.getX() == null || node.getY() == null || Math.abs((long) node.getX()) > 1000000 || Math.abs((long) node.getY()) > 1000000
+                || node.getImageCandidates() != null && node.getImageCandidates().size() > 9) throw invalid(Messages.text("backend.node.data.invalid"));
+    }
+
+    private static void validateNodeProperties(NodeDto node) {
+        if (node.getFontSize() == null || node.getFontSize() < 8 || node.getFontSize() > 120
+                || node.getColor() == null || node.getColor().length() > 100
+                || node.getShape() == null || node.getShape().length() > 50
+                || node.getBranchColor() == null || node.getBranchColor().length() > 100
+                || node.getBranchStyle() == null || node.getBranchStyle().length() > 50
+                || tooLong(node.getDescription(), 2000) || tooLong(node.getHint(), 280)
+                || tooLong(node.getHint2(), 280) || tooLong(node.getHint3(), 280)
+                || tooLong(node.getBranchText(), 2000) || tooLong(node.getEmoji(), 100)
+                || tooLong(node.getTextColor(), 100)
+                || invalidSize(node.getNodeWidth()) || invalidSize(node.getNodeHeight())
+                || invalidSize(node.getImageWidth()) || invalidSize(node.getImageHeight())) throw invalid(Messages.text("backend.node.data.invalid"));
+    }
+
+    private static void validateNodeAncestry(NodeDto node, Map<Long, NodeDto> nodesById) {
+        val visited = new HashSet<Long>();
+        var current = node;
+        while (current != null) {
+            if (!visited.add(current.getId())) throw invalid(Messages.text("backend.map.cycle"));
+            val parent = current.getParentId();
+            if (parent != null && !nodesById.containsKey(parent)) throw invalid(Messages.text("backend.node.parent.missing"));
+            current = nodesById.get(parent);
         }
     }
 

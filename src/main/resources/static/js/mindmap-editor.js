@@ -828,27 +828,47 @@ function getViewportForRender() {
     const nodes = interaction ? [getNodeById(interaction.nodeId)].filter(Boolean) : state.map.nodes;
     let left = current.x, top = current.y;
     let right = left + current.width, bottom = top + current.height;
-    const matrix = interaction ? svg.getScreenCTM() : null;
-    const area = interaction && canvasViewport ? canvasViewport.getBoundingClientRect() : null;
-    const margin = WORKSPACE_EDGE_MARGIN / Math.max(Math.abs(matrix?.a || 1), 0.01);
-    const padding = Math.max(CANVAS_PADDING, margin * 2);
+    const {matrix, area, margin, padding} = getWorkspaceRenderContext(interaction);
     for (const node of nodes) {
         const size = getLayoutNodeSize(node);
         const nodeRight = node.x + size.width, nodeBottom = node.y + size.height;
-        // During dragging, expand only at the corresponding visible work-area edge.
-        const nearLeft = area && matrix && node.x * matrix.a + matrix.e <= area.left + WORKSPACE_EDGE_MARGIN;
-        const nearRight = area && matrix && nodeRight * matrix.a + matrix.e >= area.left + canvasViewport.clientWidth - WORKSPACE_EDGE_MARGIN;
-        const nearTop = area && matrix && node.y * matrix.d + matrix.f <= area.top + WORKSPACE_EDGE_MARGIN;
-        const nearBottom = area && matrix && nodeBottom * matrix.d + matrix.f >= area.top + canvasViewport.clientHeight - WORKSPACE_EDGE_MARGIN;
-        if (interaction ? nearLeft && node.x < left + margin : node.x < left) left = Math.min(left, node.x - padding);
-        if (interaction ? nearRight && nodeRight > right - margin : nodeRight > right) right = Math.max(right, nodeRight + padding);
-        if (interaction ? nearTop && node.y < top + margin : node.y < top) top = Math.min(top, node.y - padding);
-        if (interaction ? nearBottom && nodeBottom > bottom - margin : nodeBottom > bottom) bottom = Math.max(bottom, nodeBottom + padding);
+        const edges = getWorkspaceEdgeProximity(node, nodeRight, nodeBottom, area, matrix);
+        if (shouldExpandWorkspaceStart(interaction, edges.left, node.x, left, margin)) left = Math.min(left, node.x - padding);
+        if (shouldExpandWorkspaceEnd(interaction, edges.right, nodeRight, right, margin)) right = Math.max(right, nodeRight + padding);
+        if (shouldExpandWorkspaceStart(interaction, edges.top, node.y, top, margin)) top = Math.min(top, node.y - padding);
+        if (shouldExpandWorkspaceEnd(interaction, edges.bottom, nodeBottom, bottom, margin)) bottom = Math.max(bottom, nodeBottom + padding);
     }
     if (left !== current.x || top !== current.y || right !== current.x + current.width || bottom !== current.y + current.height) {
         state.workspaceViewport = { x: left, y: top, width: right - left, height: bottom - top };
     }
     return state.workspaceViewport;
+}
+
+
+function getWorkspaceRenderContext(interaction) {
+    const matrix = interaction ? svg.getScreenCTM() : null;
+    const area = interaction && canvasViewport ? canvasViewport.getBoundingClientRect() : null;
+    const margin = WORKSPACE_EDGE_MARGIN / Math.max(Math.abs(matrix?.a || 1), 0.01);
+    const padding = Math.max(CANVAS_PADDING, margin * 2);
+    return {matrix, area, margin, padding};
+}
+
+function getWorkspaceEdgeProximity(node, nodeRight, nodeBottom, area, matrix) {
+    // During dragging, expand only at the corresponding visible work-area edge.
+    return {
+        left: area && matrix && node.x * matrix.a + matrix.e <= area.left + WORKSPACE_EDGE_MARGIN,
+        right: area && matrix && nodeRight * matrix.a + matrix.e >= area.left + canvasViewport.clientWidth - WORKSPACE_EDGE_MARGIN,
+        top: area && matrix && node.y * matrix.d + matrix.f <= area.top + WORKSPACE_EDGE_MARGIN,
+        bottom: area && matrix && nodeBottom * matrix.d + matrix.f >= area.top + canvasViewport.clientHeight - WORKSPACE_EDGE_MARGIN
+    };
+}
+
+function shouldExpandWorkspaceStart(interaction, nearEdge, position, boundary, margin) {
+    return interaction ? nearEdge && position < boundary + margin : position < boundary;
+}
+
+function shouldExpandWorkspaceEnd(interaction, nearEdge, position, boundary, margin) {
+    return interaction ? nearEdge && position > boundary - margin : position > boundary;
 }
 
 
@@ -1209,64 +1229,70 @@ function snapToGrid(value) {
 }
 
 function applyPointerMove(event) {
-    if (state.drag) {
-        if (!state.drag.moved) return false;
-        const node = getNodeById(state.drag.nodeId);
-        if (!node) return false;
-        const point = toSvgPoint(event);
-        if (!state.drag.overlayHidden && state.drag.moved) {
-            hideNodeEditorOverlay();
-            state.drag.overlayHidden = true;
-        }
-        const x = snapToGrid(Math.round(point.x - state.drag.offsetX));
-        const y = snapToGrid(Math.round(point.y - state.drag.offsetY));
-        if (x === node.x && y === node.y) return false;
-        node.x = x;
-        node.y = y;
-        scheduleAutosave(node);
-        return true;
-    }
-    if (state.resize) {
-        const node = getNodeById(state.resize.nodeId);
-        if (!node) return false;
-        const point = toSvgPoint(event);
-        if (state.resize.mode === 'image-pan') {
-            const offset = (initial, delta, overflow) => overflow > .01
-                ? Math.max(0, Math.min(100, Math.round(initial - delta / overflow * 100))) : initial;
-            const x = offset(state.resize.positionX, point.x - state.resize.startX, state.resize.overflowX);
-            const y = offset(state.resize.positionY, point.y - state.resize.startY, state.resize.overflowY);
-            if (x === node.imagePositionX && y === node.imagePositionY) return false;
-            node.imagePositionX = x;
-            node.imagePositionY = y;
-            scheduleAutosave(node);
-            return true;
-        }
-        if (state.resize.mode === "node") {
-            const intrinsic = getIntrinsicNodeSize(node);
-            const width = Math.max(intrinsic.width, clampNodeWidth(snapToGrid(point.x - state.resize.startX + state.resize.pointerOffsetX)));
-            const height = Math.max(intrinsic.height, clampNodeHeight(snapToGrid(point.y - state.resize.startY + state.resize.pointerOffsetY)));
-            if (width === node.nodeWidth && height === node.nodeHeight) return false;
-            node.nodeWidth = width;
-            node.nodeHeight = height;
-        } else {
-            const width = clampImageSize(snapToGrid(point.x - state.resize.anchorX + state.resize.pointerOffsetX));
-            const height = clampImageSize(snapToGrid(point.y - state.resize.anchorY + state.resize.pointerOffsetY));
-            if (width === node.imageWidth && height === node.imageHeight) return false;
-            node.imageWidth = width;
-            node.imageHeight = height;
-            if (imageWidthInput) imageWidthInput.value = width;
-            if (imageHeightInput) imageHeightInput.value = height;
-            updateImageSizeLabels();
-        }
-        scheduleAutosave(node);
-        return true;
-    }
+    if (state.drag) return moveDraggedNode(event);
+    if (state.resize) return applyResizePointerMove(event);
     if (state.pan && canvasViewport) {
         if (Math.hypot(event.clientX - state.pan.startClientX, event.clientY - state.pan.startClientY) > 3) state.pan.moved = true;
         canvasViewport.scrollLeft = state.pan.startScrollLeft - (event.clientX - state.pan.startClientX);
         canvasViewport.scrollTop = state.pan.startScrollTop - (event.clientY - state.pan.startClientY);
     }
     return false;
+}
+
+function moveDraggedNode(event) {
+    if (!state.drag.moved) return false;
+    const node = getNodeById(state.drag.nodeId);
+    if (!node) return false;
+    const point = toSvgPoint(event);
+    if (!state.drag.overlayHidden) {
+        hideNodeEditorOverlay();
+        state.drag.overlayHidden = true;
+    }
+    const x = snapToGrid(Math.round(point.x - state.drag.offsetX));
+    const y = snapToGrid(Math.round(point.y - state.drag.offsetY));
+    if (x === node.x && y === node.y) return false;
+    node.x = x;
+    node.y = y;
+    scheduleAutosave(node);
+    return true;
+}
+
+function applyResizePointerMove(event) {
+    const node = getNodeById(state.resize.nodeId);
+    if (!node) return false;
+    const point = toSvgPoint(event);
+    if (state.resize.mode === 'image-pan') return moveNodeImage(node, point);
+    if (state.resize.mode === "node") {
+        const intrinsic = getIntrinsicNodeSize(node);
+        const width = Math.max(intrinsic.width, clampNodeWidth(snapToGrid(point.x - state.resize.startX + state.resize.pointerOffsetX)));
+        const height = Math.max(intrinsic.height, clampNodeHeight(snapToGrid(point.y - state.resize.startY + state.resize.pointerOffsetY)));
+        if (width === node.nodeWidth && height === node.nodeHeight) return false;
+        node.nodeWidth = width;
+        node.nodeHeight = height;
+    } else {
+        const width = clampImageSize(snapToGrid(point.x - state.resize.anchorX + state.resize.pointerOffsetX));
+        const height = clampImageSize(snapToGrid(point.y - state.resize.anchorY + state.resize.pointerOffsetY));
+        if (width === node.imageWidth && height === node.imageHeight) return false;
+        node.imageWidth = width;
+        node.imageHeight = height;
+        if (imageWidthInput) imageWidthInput.value = width;
+        if (imageHeightInput) imageHeightInput.value = height;
+        updateImageSizeLabels();
+    }
+    scheduleAutosave(node);
+    return true;
+}
+
+function moveNodeImage(node, point) {
+    const offset = (initial, delta, overflow) => overflow > .01
+        ? Math.max(0, Math.min(100, Math.round(initial - delta / overflow * 100))) : initial;
+    const x = offset(state.resize.positionX, point.x - state.resize.startX, state.resize.overflowX);
+    const y = offset(state.resize.positionY, point.y - state.resize.startY, state.resize.overflowY);
+    if (x === node.imagePositionX && y === node.imagePositionY) return false;
+    node.imagePositionX = x;
+    node.imagePositionY = y;
+    scheduleAutosave(node);
+    return true;
 }
 
 function queuePointerMove(event) {
@@ -1648,13 +1674,7 @@ async function storeImageNode(node) {
         for (const other of state.map.nodes) {
             if (other.imageCandidates) other.imageCandidates = other.imageCandidates.map(uri => uri === source ? storedImageUri : uri);
         }
-        // Automatic storage is not a user edit; history keeps the same image reference.
-        for (const snapshot of [...state.undoStack, ...state.redoStack, state.interactionSnapshot].filter(Boolean)) {
-            for (const previous of snapshot.map.nodes) {
-                if (previous.id === node.id && previous.imageUri === source) previous.imageUri = storedImageUri;
-                if (previous.imageCandidates) previous.imageCandidates = previous.imageCandidates.map(uri => uri === source ? storedImageUri : uri);
-            }
-        }
+        updateStoredImageInHistory(node.id, source, storedImageUri);
         if (state.selectedNodeId === node.id) {
             imageUrlInput.value = storedImageUri;
             updateImagePreview(storedImageUri);
@@ -1669,6 +1689,16 @@ async function storeImageNode(node) {
         failedEditorRequests.delete(`POST /api/nodes/${node.id}/image`);
         reportEditorError(error);
         saveImageStatus.textContent = globalThis.MindMapI18n.t('js.image.storage.failed', node.text);
+    }
+}
+
+function updateStoredImageInHistory(nodeId, source, storedImageUri) {
+    // Automatic storage is not a user edit; history keeps the same image reference.
+    for (const snapshot of [...state.undoStack, ...state.redoStack, state.interactionSnapshot].filter(Boolean)) {
+        for (const previous of snapshot.map.nodes) {
+            if (previous.id === nodeId && previous.imageUri === source) previous.imageUri = storedImageUri;
+            if (previous.imageCandidates) previous.imageCandidates = previous.imageCandidates.map(uri => uri === source ? storedImageUri : uri);
+        }
     }
 }
 
@@ -2413,33 +2443,12 @@ function applyOrganicLayout() {
     // first; only the affected node moves outwards when a rectangle blocks it.
     const placed = [];
     const radii = new Map();
-    const axisInterval = (direction, offset, clearance) => {
-        if (Math.abs(direction) < 1e-10) {
-            return Math.abs(offset) < clearance ? [-Infinity, Infinity] : null;
-        }
-        const first = (offset - clearance) / direction;
-        const last = (offset + clearance) / direction;
-        return [Math.min(first, last), Math.max(first, last)];
-    };
     for (const { node, depth, angle } of placements.sort((a, b) => a.depth - b.depth)) {
         const size = sizes.get(node.id);
         const dx = Math.cos(angle);
         const dy = Math.sin(angle);
-        let radius = depth === 0 ? 0 : (radii.get(node.parentId) || 0) + padding;
-        const blocked = [];
-        for (const other of placed) {
-            const x = axisInterval(dx, other.x - MAP_CENTER_X, (size.width + other.width) / 2 + padding);
-            const y = axisInterval(dy, other.y - MAP_CENTER_Y, (size.height + other.height) / 2 + padding);
-            if (!x || !y) continue;
-            const start = Math.max(x[0], y[0]);
-            const end = Math.min(x[1], y[1]);
-            if (start < end && end >= radius) blocked.push([start, end]);
-        }
-        blocked.sort((a, b) => a[0] - b[0]);
-        for (const [start, end] of blocked) {
-            if (start > radius) break;
-            if (end >= radius) radius = end + 1;
-        }
+        const minimumRadius = depth === 0 ? 0 : (radii.get(node.parentId) || 0) + padding;
+        const radius = findFreeLayoutRadius(minimumRadius, dx, dy, size, placed, padding);
         const x = MAP_CENTER_X + dx * radius;
         const y = MAP_CENTER_Y + dy * radius;
         node.x = Math.round(x - size.width / 2);
@@ -2449,6 +2458,33 @@ function applyOrganicLayout() {
         placed.push({ x: node.x + size.width / 2, y: node.y + size.height / 2, ...size });
     }
     return root;
+}
+
+function axisInterval(direction, offset, clearance) {
+    if (Math.abs(direction) < 1e-10) {
+        return Math.abs(offset) < clearance ? [-Infinity, Infinity] : null;
+    }
+    const first = (offset - clearance) / direction;
+    const last = (offset + clearance) / direction;
+    return [Math.min(first, last), Math.max(first, last)];
+}
+
+function findFreeLayoutRadius(radius, dx, dy, size, placed, padding) {
+    const blocked = [];
+    for (const other of placed) {
+        const x = axisInterval(dx, other.x - MAP_CENTER_X, (size.width + other.width) / 2 + padding);
+        const y = axisInterval(dy, other.y - MAP_CENTER_Y, (size.height + other.height) / 2 + padding);
+        if (!x || !y) continue;
+        const start = Math.max(x[0], y[0]);
+        const end = Math.min(x[1], y[1]);
+        if (start < end && end >= radius) blocked.push([start, end]);
+    }
+    blocked.sort((a, b) => a[0] - b[0]);
+    for (const [start, end] of blocked) {
+        if (start > radius) break;
+        if (end >= radius) radius = end + 1;
+    }
+    return radius;
 }
 
 function getLayoutNodeSize(node) {

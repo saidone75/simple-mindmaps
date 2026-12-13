@@ -13,6 +13,7 @@ e il progetto adotta il [versionamento semantico](https://semver.org/lang/it/).
 
 ### Changed
 
+- Configurati direttamente con `RestClient` i client HTTP di OpenAI e Wikimedia, rimuovendo i bean deprecati `RestTemplate`.
 - Lingua dell’interfaccia e delle nuove mappe AI scelta dal cookie dell’utente oppure, in sua assenza, dalle preferenze del browser; italiano come ripiego per lingue non supportate.
 - Chiavi delle traduzioni rinominate con identificatori brevi e semantici, organizzati per funzione; aggiornati tutti i riferimenti senza modificare i testi tradotti.
 
