@@ -1674,13 +1674,7 @@ async function storeImageNode(node) {
         for (const other of state.map.nodes) {
             if (other.imageCandidates) other.imageCandidates = other.imageCandidates.map(uri => uri === source ? storedImageUri : uri);
         }
-        // Automatic storage is not a user edit; history keeps the same image reference.
-        for (const snapshot of [...state.undoStack, ...state.redoStack, state.interactionSnapshot].filter(Boolean)) {
-            for (const previous of snapshot.map.nodes) {
-                if (previous.id === node.id && previous.imageUri === source) previous.imageUri = storedImageUri;
-                if (previous.imageCandidates) previous.imageCandidates = previous.imageCandidates.map(uri => uri === source ? storedImageUri : uri);
-            }
-        }
+        updateStoredImageInHistory(node.id, source, storedImageUri);
         if (state.selectedNodeId === node.id) {
             imageUrlInput.value = storedImageUri;
             updateImagePreview(storedImageUri);
@@ -1695,6 +1689,16 @@ async function storeImageNode(node) {
         failedEditorRequests.delete(`POST /api/nodes/${node.id}/image`);
         reportEditorError(error);
         saveImageStatus.textContent = globalThis.MindMapI18n.t('js.image.storage.failed', node.text);
+    }
+}
+
+function updateStoredImageInHistory(nodeId, source, storedImageUri) {
+    // Automatic storage is not a user edit; history keeps the same image reference.
+    for (const snapshot of [...state.undoStack, ...state.redoStack, state.interactionSnapshot].filter(Boolean)) {
+        for (const previous of snapshot.map.nodes) {
+            if (previous.id === nodeId && previous.imageUri === source) previous.imageUri = storedImageUri;
+            if (previous.imageCandidates) previous.imageCandidates = previous.imageCandidates.map(uri => uri === source ? storedImageUri : uri);
+        }
     }
 }
 
