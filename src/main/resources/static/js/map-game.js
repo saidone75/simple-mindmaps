@@ -250,57 +250,69 @@
         if (viewport) viewport.style.backgroundColor = board.map.backgroundColor || '';
         svg.replaceChildren();
         targetElements.clear();
-        const nodes = board.map.nodes;
-        const depths = nodeDepths;
-        for (const node of nodes) {
-            const parent = nodesById.get(node.parentId);
-            if (!parent) continue;
-            const p = nodeSizes.get(parent.id), n = nodeSizes.get(node.id);
-            const x1 = parent.x + p.width / 2, y1 = parent.y + p.height / 2;
-            const x2 = node.x + n.width / 2, y2 = node.y + n.height / 2;
-            const path = make('path', {d: buildConnectorPath(node, x1, y1, x2, y2)});
-            applyBranchStyle(path, node, depths.get(node.id) || 1); svg.appendChild(path);
-            if (node.branchText) {
-                const cx = (x1+x2)/2, cy = (y1+y2)/2 - 6;
-                const angle = Math.max(-24, Math.min(24, Math.atan2(y2-y1, x2-x1)*180/Math.PI));
-                svg.appendChild(make('text', {x:cx, y:cy, 'text-anchor':'middle', class:'branch-label', transform:`rotate(${angle}, ${cx}, ${cy})`}, truncate(node.branchText, 26)));
-            }
-        }
-        for (const node of nodes) {
-            const {width, height} = nodeSizes.get(node.id);
-            const imageNode = hasNodeImage(node);
-            const targetClass = matched.has(node.id) ? 'game-target matched' : 'game-target';
-            const group = make('g', {'data-node-id': node.id, class: imageNode ? targetClass : ''});
-            const radius = getNodeCornerRadius(node, depths.get(node.id) || 0);
-            group.appendChild(make('rect', {x:node.x, y:node.y, width,height, rx:radius, fill:node.color || '#D9D2E9', stroke:'#546170', 'stroke-width':1.5}));
-            if (imageNode) {
-                const imageSlot = make('g');
-                renderImageSlot(imageSlot, node, matched.get(node.id));
-                group.appendChild(imageSlot);
-                targetElements.set(node.id, {group, imageSlot});
-                group.setAttribute('tabindex', '0'); group.setAttribute('role','button');
-                group.setAttribute('aria-label', globalThis.MindMapI18n.t('js.game.node.status', node.text, matched.has(node.id) ? globalThis.MindMapI18n.t('js.game.image.completed') : globalThis.MindMapI18n.t('js.game.image.pending')));
-                group.onclick = () => attempt(node);
-                group.onkeydown = async e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); await attempt(node); } };
-                group.ondragover = e => {
-                    e.preventDefault();
-                    if (selected && !matched.has(node.id)) group.classList.add('drop-ready');
-                };
-                group.ondragleave = () => group.classList.remove('drop-ready');
-                group.ondrop = async e => { e.preventDefault(); group.classList.remove('drop-ready'); await attempt(node); };
-            }
-            const lines = getNodeDisplayLines(node, imageNode ? 18 : 20);
-            const font = Number(node.fontSize) || 18, lineHeight = Math.max(16, Math.round(font*1.2));
-            const emoji = imageNode ? '' : normalizeNodeEmoji(node.emoji);
-            if (emoji) group.appendChild(make('text', {x:node.x+width/2,y:node.y+28,'text-anchor':'middle','dominant-baseline':'middle'},emoji));
-            const emojiOffset = emoji ? 14 : 0;
-            const firstY = imageNode ? node.y+height-16-(lines.length-1)*lineHeight : node.y+(height-(lines.length-1)*lineHeight)/2+emojiOffset;
-            const text = make('text', {'text-anchor':'middle','dominant-baseline':'middle',class:'node-text','font-size':font});
-            if (node.textColor) text.style.fill = node.textColor;
-            lines.forEach((line,i) => text.appendChild(make('tspan',{x:node.x+width/2,y:firstY+i*lineHeight,'font-size':line.isDescription?Math.max(12,Math.round(font*.78)):font,'font-weight':line.isDescription?'500':'700'},line.text)));
-            group.appendChild(text); svg.appendChild(group);
+        for (const node of board.map.nodes) renderBranch(node);
+        for (const node of board.map.nodes) renderNode(node);
+    }
+
+    function renderBranch(node) {
+        const parent = nodesById.get(node.parentId);
+        if (!parent) return;
+        const p = nodeSizes.get(parent.id), n = nodeSizes.get(node.id);
+        const x1 = parent.x + p.width / 2, y1 = parent.y + p.height / 2;
+        const x2 = node.x + n.width / 2, y2 = node.y + n.height / 2;
+        const path = make('path', {d: buildConnectorPath(node, x1, y1, x2, y2)});
+        applyBranchStyle(path, node, nodeDepths.get(node.id) || 1); svg.appendChild(path);
+        if (node.branchText) {
+            const cx = (x1+x2)/2, cy = (y1+y2)/2 - 6;
+            const angle = Math.max(-24, Math.min(24, Math.atan2(y2-y1, x2-x1)*180/Math.PI));
+            svg.appendChild(make('text', {x:cx, y:cy, 'text-anchor':'middle', class:'branch-label', transform:`rotate(${angle}, ${cx}, ${cy})`}, truncate(node.branchText, 26)));
         }
     }
+
+    function renderNode(node) {
+        const {width, height} = nodeSizes.get(node.id);
+        const imageNode = hasNodeImage(node);
+        const targetClass = matched.has(node.id) ? 'game-target matched' : 'game-target';
+        const group = make('g', {'data-node-id': node.id, class: imageNode ? targetClass : ''});
+        const radius = getNodeCornerRadius(node, nodeDepths.get(node.id) || 0);
+        group.appendChild(make('rect', {x:node.x, y:node.y, width,height, rx:radius, fill:node.color || '#D9D2E9', stroke:'#546170', 'stroke-width':1.5}));
+        if (imageNode) {
+            configureImageTarget(group, node);
+        }
+        renderNodeText(group, node, imageNode, width, height);
+        svg.appendChild(group);
+    }
+
+    function configureImageTarget(group, node) {
+        const imageSlot = make('g');
+        renderImageSlot(imageSlot, node, matched.get(node.id));
+        group.appendChild(imageSlot);
+        targetElements.set(node.id, {group, imageSlot});
+        group.setAttribute('tabindex', '0'); group.setAttribute('role','button');
+        group.setAttribute('aria-label', globalThis.MindMapI18n.t('js.game.node.status', node.text, matched.has(node.id) ? globalThis.MindMapI18n.t('js.game.image.completed') : globalThis.MindMapI18n.t('js.game.image.pending')));
+        group.onclick = () => attempt(node);
+        group.onkeydown = async e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); await attempt(node); } };
+        group.ondragover = e => {
+            e.preventDefault();
+            if (selected && !matched.has(node.id)) group.classList.add('drop-ready');
+        };
+        group.ondragleave = () => group.classList.remove('drop-ready');
+        group.ondrop = async e => { e.preventDefault(); group.classList.remove('drop-ready'); await attempt(node); };
+    }
+
+    function renderNodeText(group, node, imageNode, width, height) {
+        const lines = getNodeDisplayLines(node, imageNode ? 18 : 20);
+        const font = Number(node.fontSize) || 18, lineHeight = Math.max(16, Math.round(font*1.2));
+        const emoji = imageNode ? '' : normalizeNodeEmoji(node.emoji);
+        if (emoji) group.appendChild(make('text', {x:node.x+width/2,y:node.y+28,'text-anchor':'middle','dominant-baseline':'middle'},emoji));
+        const emojiOffset = emoji ? 14 : 0;
+        const firstY = imageNode ? node.y+height-16-(lines.length-1)*lineHeight : node.y+(height-(lines.length-1)*lineHeight)/2+emojiOffset;
+        const text = make('text', {'text-anchor':'middle','dominant-baseline':'middle',class:'node-text','font-size':font});
+        if (node.textColor) text.style.fill = node.textColor;
+        lines.forEach((line,i) => text.appendChild(make('tspan',{x:node.x+width/2,y:firstY+i*lineHeight,'font-size':line.isDescription?Math.max(12,Math.round(font*.78)):font,'font-weight':line.isDescription?'500':'700'},line.text)));
+        group.appendChild(text);
+    }
+
     function resize() {
         if (zoomValue) zoomValue.textContent = `${zoom.value}%`;
         if (zoomOut) zoomOut.disabled = Number(zoom.value) <= 10;
