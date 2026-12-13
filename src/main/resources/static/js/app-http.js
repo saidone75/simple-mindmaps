@@ -28,7 +28,17 @@
         sessionMessage = globalThis.MindMapI18n.t('js.session.expired'),
         httpErrorMessage
     } = {}) {
-        let response;
+        const response = await fetchResponse(url, options);
+        if (response.redirected || sessionStatuses.includes(response.status)) throw httpError(sessionMessage, 401);
+        if (!response.ok) {
+            const body = serverMessages ? await response.json().catch(() => ({})) : {};
+            throw httpError(messages[response.status] || body?.detail || body?.message || httpErrorMessage
+                || globalThis.MindMapI18n.t('js.http.failed', response.status), response.status);
+        }
+        return readResponse(response, format);
+    }
+
+    async function fetchResponse(url, options) {
         try {
             const headers = new Headers(options.headers);
             const method = (options.method || 'GET').toUpperCase();
@@ -38,17 +48,14 @@
                 const header = document.querySelector('meta[name="_csrf_header"]')?.content;
                 if (token && header) headers.set(header, token);
             }
-            response = await fetch(url, { ...options, headers });
+            return await fetch(url, { ...options, headers });
         } catch (error) {
             if (error.name === 'AbortError') throw error;
             throw new Error(globalThis.MindMapI18n.t('js.connection.failed'));
         }
-        if (response.redirected || sessionStatuses.includes(response.status)) throw httpError(sessionMessage, 401);
-        if (!response.ok) {
-            const body = serverMessages ? await response.json().catch(() => ({})) : {};
-            throw httpError(messages[response.status] || body?.detail || body?.message || httpErrorMessage
-                || globalThis.MindMapI18n.t('js.http.failed', response.status), response.status);
-        }
+    }
+
+    async function readResponse(response, format) {
         const contentType = response.headers.get('Content-Type') || '';
         if (format === 'empty') {
             if (contentType.includes('text/html')) throw new Error(globalThis.MindMapI18n.t('js.response.unexpected'));
