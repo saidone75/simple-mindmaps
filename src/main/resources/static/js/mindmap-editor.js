@@ -828,27 +828,47 @@ function getViewportForRender() {
     const nodes = interaction ? [getNodeById(interaction.nodeId)].filter(Boolean) : state.map.nodes;
     let left = current.x, top = current.y;
     let right = left + current.width, bottom = top + current.height;
-    const matrix = interaction ? svg.getScreenCTM() : null;
-    const area = interaction && canvasViewport ? canvasViewport.getBoundingClientRect() : null;
-    const margin = WORKSPACE_EDGE_MARGIN / Math.max(Math.abs(matrix?.a || 1), 0.01);
-    const padding = Math.max(CANVAS_PADDING, margin * 2);
+    const {matrix, area, margin, padding} = getWorkspaceRenderContext(interaction);
     for (const node of nodes) {
         const size = getLayoutNodeSize(node);
         const nodeRight = node.x + size.width, nodeBottom = node.y + size.height;
-        // During dragging, expand only at the corresponding visible work-area edge.
-        const nearLeft = area && matrix && node.x * matrix.a + matrix.e <= area.left + WORKSPACE_EDGE_MARGIN;
-        const nearRight = area && matrix && nodeRight * matrix.a + matrix.e >= area.left + canvasViewport.clientWidth - WORKSPACE_EDGE_MARGIN;
-        const nearTop = area && matrix && node.y * matrix.d + matrix.f <= area.top + WORKSPACE_EDGE_MARGIN;
-        const nearBottom = area && matrix && nodeBottom * matrix.d + matrix.f >= area.top + canvasViewport.clientHeight - WORKSPACE_EDGE_MARGIN;
-        if (interaction ? nearLeft && node.x < left + margin : node.x < left) left = Math.min(left, node.x - padding);
-        if (interaction ? nearRight && nodeRight > right - margin : nodeRight > right) right = Math.max(right, nodeRight + padding);
-        if (interaction ? nearTop && node.y < top + margin : node.y < top) top = Math.min(top, node.y - padding);
-        if (interaction ? nearBottom && nodeBottom > bottom - margin : nodeBottom > bottom) bottom = Math.max(bottom, nodeBottom + padding);
+        const edges = getWorkspaceEdgeProximity(node, nodeRight, nodeBottom, area, matrix);
+        if (shouldExpandWorkspaceStart(interaction, edges.left, node.x, left, margin)) left = Math.min(left, node.x - padding);
+        if (shouldExpandWorkspaceEnd(interaction, edges.right, nodeRight, right, margin)) right = Math.max(right, nodeRight + padding);
+        if (shouldExpandWorkspaceStart(interaction, edges.top, node.y, top, margin)) top = Math.min(top, node.y - padding);
+        if (shouldExpandWorkspaceEnd(interaction, edges.bottom, nodeBottom, bottom, margin)) bottom = Math.max(bottom, nodeBottom + padding);
     }
     if (left !== current.x || top !== current.y || right !== current.x + current.width || bottom !== current.y + current.height) {
         state.workspaceViewport = { x: left, y: top, width: right - left, height: bottom - top };
     }
     return state.workspaceViewport;
+}
+
+
+function getWorkspaceRenderContext(interaction) {
+    const matrix = interaction ? svg.getScreenCTM() : null;
+    const area = interaction && canvasViewport ? canvasViewport.getBoundingClientRect() : null;
+    const margin = WORKSPACE_EDGE_MARGIN / Math.max(Math.abs(matrix?.a || 1), 0.01);
+    const padding = Math.max(CANVAS_PADDING, margin * 2);
+    return {matrix, area, margin, padding};
+}
+
+function getWorkspaceEdgeProximity(node, nodeRight, nodeBottom, area, matrix) {
+    // During dragging, expand only at the corresponding visible work-area edge.
+    return {
+        left: area && matrix && node.x * matrix.a + matrix.e <= area.left + WORKSPACE_EDGE_MARGIN,
+        right: area && matrix && nodeRight * matrix.a + matrix.e >= area.left + canvasViewport.clientWidth - WORKSPACE_EDGE_MARGIN,
+        top: area && matrix && node.y * matrix.d + matrix.f <= area.top + WORKSPACE_EDGE_MARGIN,
+        bottom: area && matrix && nodeBottom * matrix.d + matrix.f >= area.top + canvasViewport.clientHeight - WORKSPACE_EDGE_MARGIN
+    };
+}
+
+function shouldExpandWorkspaceStart(interaction, nearEdge, position, boundary, margin) {
+    return interaction ? nearEdge && position < boundary + margin : position < boundary;
+}
+
+function shouldExpandWorkspaceEnd(interaction, nearEdge, position, boundary, margin) {
+    return interaction ? nearEdge && position > boundary - margin : position > boundary;
 }
 
 
